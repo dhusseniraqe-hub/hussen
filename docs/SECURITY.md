@@ -1,0 +1,87 @@
+# Security
+
+Threat model: student data (PII, academic work), office finances, and staff accounts are the assets. Primary threats: data leakage between students (IDOR), privilege escalation, account takeover of staff, payment fraud/double posting, malicious uploads, and secret exposure.
+
+## Controls implemented (Phase 1)
+
+| Control | Implementation | Verified by |
+|---|---|---|
+| Row Level Security | Enabled on all 36 `public` tables; deny-by-default; permission-based policies | `tests/db/*.test.ts` (real Postgres) |
+| Server-side authorization | `requireStaff()` in admin layout; `session.can()` in pages; every Server Action re-checks | code review, E2E redirects |
+| DB-level RBAC | `private.has_permission()`; role RPCs with rank checks; last super admin protected | `staff-rbac.test.ts` |
+| Admin MFA (TOTP) | Supabase MFA; **enforced in the database**: staff permissions return false unless JWT `aal = aal2` (office setting, default ON) | `admin MFA enforced in the database` tests |
+| IDOR protection | Ownership via `my_customer_ids()`; students cannot read `customers` at all | `student data isolation` tests |
+| Privilege escalation | Signup metadata can only choose `student|researcher`; profile guard trigger | tests |
+| Input validation | Zod schemas shared by client & server; DB CHECK constraints | `validation.test.ts` |
+| SQL injection | Parameterised supabase-js/PostgREST; RPCs in SQL with typed args; PostgREST filter chars stripped from free-text search | `validation.test.ts` |
+| XSS | React escaping; no `dangerouslySetInnerHTML`; CSP (`object-src 'none'`, `frame-ancestors 'none'`) | E2E headers test |
+| CSRF | Server Actions' built-in Origin check; sign-out route requires same-origin `Origin` | E2E CSRF test |
+| Open redirect | `safeRedirectPath()` for every `next` param | unit + E2E |
+| Rate limiting | Login 5/min, register 3/10 min, reset 3/10 min, search 30/min, mutations 60/min (+ Supabase Auth limits) | `rate-limit.test.ts` |
+| Secrets | Zod-validated env; service role only in `server-only` modules + ESLint import ban; `.env*` git-ignored | lint |
+| Audit logging | Triggers on 19 sensitive tables; `audit_logs` append-only (trigger + REVOKE) | `audit log` test |
+| Payments integrity | Idempotency keys, unique provider refs, immutable ledger, no delete, over-payment guard | `payments.test.ts` |
+| Private storage | `documents`, `avatars` buckets private; per-folder policies; MIME/size limits | `storage policies` test |
+| Security headers | CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, COOP; `x-powered-by` off | E2E |
+| Deactivation | Inactive profiles lose all permissions instantly (DB) and are signed out | test |
+
+## Planned controls (by phase)
+
+| Control | Phase | Plan |
+|---|---|---|
+| Signed download URLs | 3 | Server issues `createSignedUrl(path, 60s)` only after an RLS-checked read of `document_versions` |
+| File validation | 3 | Magic-byte sniffing + extension + MIME + size before upload; reject macros-enabled formats |
+| Malware scanning | 3 | `MalwareScanner` interface (ClamAV via clamd / cloud scanner). `scan_status` stays `pending` → downloads blocked until `clean` |
+| Payment webhooks | 3–4 | HMAC/signature verification per provider, inbox dedupe, server-side status fetch; sandbox keys only until owner approval |
+| External AI consent | 6 | `documents.ai_processing_consent` must be true before any client file leaves the platform |
+| Distributed rate limit | 7 | Shared store (Upstash/Redis) via `setRateLimitStore()` |
+| Nonce-based CSP | 7 | Remove `'unsafe-inline'` scripts |
+| Data export / deletion | 7 | `profiles.deletion_requested_at` → admin workflow; export JSON of own data; payments/audit retained per legal basis (anonymised actor) |
+| Dependency & secret scanning | 7 | Dependabot, `npm audit`, GitHub secret scanning |
+
+## RBAC matrix
+
+| Permission | super_admin | office_manager | accountant | academic_specialist | employee | student / researcher |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| dashboard.view | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| customers.read / write / archive | ✓ | ✓ | read | read | read | |
+| orders.read_all | ✓ | ✓ | ✓ | ✓ | | |
+| orders.read_assigned | ✓ | ✓ | | | ✓ | |
+| orders.write / assign | ✓ | ✓ | | write | | |
+| services.read / manage | ✓ | ✓ | read | read | read | |
+| employees.read / manage | ✓ | ✓ | | | | |
+| tasks.read_all / manage | ✓ | ✓ | | ✓ | | |
+| finance.read / write, payments.confirm | ✓ | ✓ | ✓ | | | |
+| expenses.read / write | ✓ | ✓ | ✓ | | | |
+| documents.read / write | ✓ | ✓ | read | ✓ | ✓ | own only |
+| documents.delete | ✓ | ✓ | | | | |
+| library.read / manage | ✓ | ✓ | | ✓ | read | public sources |
+| calendar.read / write | ✓ | ✓ | read | ✓ | ✓ | |
+| reports.view / export | ✓ | ✓ | ✓ | | | |
+| import.run | ✓ | ✓ | | | | |
+| users.read / manage | ✓ | ✓ (lower ranks only) | | | | |
+| roles.manage | ✓ | | | | | |
+| settings.read / manage | ✓ | ✓ | | | | |
+| audit.read | ✓ | ✓ | | | | |
+| subscriptions.manage | ✓ | ✓ | | | | |
+| portal.access, research.use, ai.use | | | | | | ✓ |
+
+## Operational rules
+
+- Never put `SUPABASE_SERVICE_ROLE_KEY` or any API key in `NEXT_PUBLIC_*` variables.
+- Production Supabase: enable leaked-password protection, email confirmation, TOTP MFA, SMTP with SPF/DKIM, and restrict redirect URLs to the production domain.
+- Keep `security.admin_mfa_required = true` in production (the dev seed sets it to `false`).
+- Bootstrap the first owner with `npm run bootstrap:admin -- <email>` from a trusted machine; rotate the service key if it is ever exposed.
+- No destructive operations or production deploys without the owner's explicit approval.
+
+## <a id="backup-restore"></a>Backup & restore
+
+1. **Supabase PITR** (Pro plan+) for point-in-time recovery; daily automated backups otherwise.
+2. **Logical backups** weekly: `pg_dump --format=custom --no-owner` of `public` + `storage.objects` metadata, encrypted (age/GPG) and stored off-site (separate cloud account), 90-day retention.
+3. **Storage objects**: periodic sync of the `documents` bucket to an encrypted off-site bucket.
+4. **Restore drill** quarterly into a staging project: `pg_restore` → run `npm run test:db`-equivalent smoke checks → verify row counts and RLS.
+5. Migrations are forward-only; every migration is tested in CI against a fresh database before it is applied.
+
+## Reporting
+
+Security issues: contact the office owner privately; do not open public issues containing sensitive details.

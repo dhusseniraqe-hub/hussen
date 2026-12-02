@@ -5,13 +5,34 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Override default ignores of eslint-config-next.
+  {
+    rules: {
+      // Never ship the service-role client or server secrets to the browser.
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@/lib/supabase/admin",
+              message: "Service-role client: server-only, use after explicit authorization.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/app/**/route.ts", "scripts/**", "src/lib/supabase/admin.ts"],
+    rules: { "no-restricted-imports": "off" },
+  },
   globalIgnores([
-    // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "src/types/database.ts",
+    "playwright-report/**",
+    "test-results/**",
   ]),
 ]);
 

@@ -1,0 +1,111 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("public pages", () => {
+  test("landing renders in Arabic RTL by default", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("شريكك الأكاديمي");
+    await expect(page.getByRole("link", { name: "أنشئ حسابًا مجانيًا" })).toHaveAttribute("href", "/register");
+  });
+
+  test("language switch to English flips to LTR and persists", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "اللغة" }).click();
+    await page.getByRole("menuitemradio", { name: "English" }).click();
+    await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Your academic partner");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  });
+
+  test("Accept-Language English is honoured when no cookie is set", async ({ browser }) => {
+    const ctx = await browser.newContext({ locale: "en-US" });
+    const page = await ctx.newPage();
+    await page.goto("/login");
+    await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+    await ctx.close();
+  });
+
+  test("unknown routes show the 404 page", async ({ page }) => {
+    const res = await page.goto("/this-does-not-exist");
+    expect(res?.status()).toBe(404);
+    await expect(page.getByRole("heading", { name: "الصفحة غير موجودة" })).toBeVisible();
+  });
+
+  test("PWA manifest is served", async ({ request }) => {
+    const res = await request.get("/manifest.webmanifest");
+    expect(res.ok()).toBe(true);
+    const manifest = await res.json();
+    expect(manifest.dir).toBe("rtl");
+    expect(manifest.icons.length).toBeGreaterThan(1);
+  });
+});
+
+test.describe("security", () => {
+  test("security headers are present", async ({ request }) => {
+    const res = await request.get("/");
+    const h = res.headers();
+    expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect(h["x-frame-options"]).toBe("DENY");
+    expect(h["x-content-type-options"]).toBe("nosniff");
+    expect(h["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(h["x-powered-by"]).toBeUndefined();
+  });
+
+  for (const path of ["/admin", "/admin/users", "/admin/settings", "/portal", "/auth/mfa"]) {
+    test(`anonymous access to ${path} redirects to login`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path).replace(/%/g, "%")}`));
+    });
+  }
+
+  test("cross-site POST to sign-out is rejected (CSRF)", async ({ request }) => {
+    const res = await request.post("/auth/signout", { headers: { origin: "https://evil.example" }, maxRedirects: 0 });
+    expect(res.status()).toBe(403);
+  });
+
+  test("open redirect via ?next is neutralised", async ({ page }) => {
+    await page.goto("/auth/callback?next=https://evil.example");
+    await expect(page).toHaveURL(/\/login\?error=linkInvalid/);
+  });
+});
+
+test.describe("auth forms", () => {
+  test("login validates on the client before contacting the server", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByRole("button", { name: "دخول" }).click();
+    await expect(
+      page.getByText("أدخل بريدًا إلكترونيًا صحيحًا").or(page.getByText("هذا الحقل مطلوب")).first(),
+    ).toBeVisible();
+    await expect(page.getByLabel("البريد الإلكتروني")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  test("register enforces password rules and matching", async ({ page }) => {
+    await page.goto("/register");
+    await page.getByLabel("الاسم الكامل").fill("علي حسن");
+    await page.getByLabel("البريد الإلكتروني").fill("ali@example.com");
+    await page.getByLabel("كلمة المرور", { exact: true }).fill("abc");
+    await page.getByLabel("تأكيد كلمة المرور").fill("xyz");
+    await page.getByRole("button", { name: "إنشاء الحساب" }).click();
+    await expect(page.getByText("كلمة المرور يجب أن تكون 8 أحرف على الأقل").last()).toBeVisible();
+    await expect(page.getByText("كلمتا المرور غير متطابقتين")).toBeVisible();
+  });
+
+  test("register lets the user choose student or researcher only", async ({ page }) => {
+    await page.goto("/register");
+    const radios = page.locator('input[type="radio"][name="accountType"]');
+    await expect(radios).toHaveCount(2);
+    await expect(radios.nth(0)).toHaveValue("student");
+    await expect(radios.nth(1)).toHaveValue("researcher");
+  });
+
+  test("login with an unreachable auth server fails gracefully", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByLabel("البريد الإلكتروني").fill("someone@example.com");
+    await page.getByLabel("كلمة المرور").fill("whatever123");
+    await page.getByRole("button", { name: "دخول" }).click();
+    await expect(page.getByRole("alert").first()).toBeVisible();
+    await expect(page).toHaveURL(/\/login/);
+  });
+});

@@ -1,0 +1,111 @@
+import {
+  BookOpen,
+  CalendarDays,
+  ClipboardList,
+  FileSpreadsheet,
+  FileText,
+  FolderOpen,
+  LayoutDashboard,
+  ListChecks,
+  type LucideIcon,
+  Receipt,
+  ScrollText,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  UserCog,
+  Users,
+  Wallet,
+  BarChart3,
+} from "lucide-react";
+import type { Permission } from "@/lib/auth/permissions";
+import type { Dictionary } from "@/lib/i18n";
+
+export type NavKey = Exclude<keyof Dictionary["nav"], "groups" | "portal">;
+export type NavGroupKey = keyof Dictionary["nav"]["groups"];
+
+export type NavItem = {
+  key: NavKey;
+  href: string;
+  icon: LucideIcon;
+  /** Visible when the user has ANY of these permissions. */
+  anyOf: Permission[];
+  /** Set while the module is not implemented yet; rendered disabled with a phase badge. */
+  phase?: number;
+};
+
+export type NavGroup = { key: NavGroupKey; items: NavItem[] };
+
+export const ADMIN_NAV: NavGroup[] = [
+  {
+    key: "overview",
+    items: [{ key: "dashboard", href: "/admin", icon: LayoutDashboard, anyOf: ["dashboard.view"] }],
+  },
+  {
+    key: "operations",
+    items: [
+      { key: "customers", href: "/admin/customers", icon: Users, anyOf: ["customers.read"], phase: 2 },
+      {
+        key: "orders",
+        href: "/admin/orders",
+        icon: ClipboardList,
+        anyOf: ["orders.read_all", "orders.read_assigned"],
+        phase: 2,
+      },
+      { key: "services", href: "/admin/services", icon: Sparkles, anyOf: ["services.read"], phase: 2 },
+      { key: "tasks", href: "/admin/tasks", icon: ListChecks, anyOf: ["tasks.read_all", "dashboard.view"], phase: 2 },
+      { key: "employees", href: "/admin/employees", icon: UserCog, anyOf: ["employees.read"], phase: 2 },
+      { key: "calendar", href: "/admin/calendar", icon: CalendarDays, anyOf: ["calendar.read"], phase: 3 },
+    ],
+  },
+  {
+    key: "finance",
+    items: [
+      { key: "invoices", href: "/admin/invoices", icon: FileText, anyOf: ["finance.read"], phase: 3 },
+      { key: "payments", href: "/admin/payments", icon: Wallet, anyOf: ["finance.read"], phase: 3 },
+      { key: "expenses", href: "/admin/expenses", icon: Receipt, anyOf: ["expenses.read"], phase: 3 },
+      { key: "reports", href: "/admin/reports", icon: BarChart3, anyOf: ["reports.view"], phase: 3 },
+    ],
+  },
+  {
+    key: "knowledge",
+    items: [
+      { key: "documents", href: "/admin/documents", icon: FolderOpen, anyOf: ["documents.read"], phase: 3 },
+      { key: "library", href: "/admin/library", icon: BookOpen, anyOf: ["library.read"], phase: 5 },
+      { key: "import", href: "/admin/import", icon: FileSpreadsheet, anyOf: ["import.run"], phase: 3 },
+    ],
+  },
+  {
+    key: "system",
+    items: [
+      { key: "users", href: "/admin/users", icon: ShieldCheck, anyOf: ["users.read"] },
+      { key: "settings", href: "/admin/settings", icon: Settings, anyOf: ["settings.read"] },
+      { key: "audit", href: "/admin/audit", icon: ScrollText, anyOf: ["audit.read"] },
+    ],
+  },
+];
+
+/** Groups/items visible to a user with the given permissions (empty groups removed). */
+export function visibleNav(permissions: ReadonlySet<string> | readonly string[]): NavGroup[] {
+  const set = permissions instanceof Set ? permissions : new Set(permissions as readonly string[]);
+  return ADMIN_NAV.map((g) => ({ ...g, items: g.items.filter((i) => i.anyOf.some((p) => set.has(p))) })).filter(
+    (g) => g.items.length > 0,
+  );
+}
+
+/** Route prefixes that are implemented (used to decide whether search results are navigable). */
+export function implementedPrefixes(): string[] {
+  return ADMIN_NAV.flatMap((g) => g.items)
+    .filter((i) => !i.phase && i.href !== "/admin")
+    .map((i) => i.href);
+}
+
+/** Phase in which a given admin route becomes available (undefined = available now). */
+export function phaseForHref(href: string): number | undefined {
+  const item = ADMIN_NAV.flatMap((g) => g.items).find((i) => i.href !== "/admin" && href.startsWith(i.href));
+  return item?.phase;
+}
+
+export function isActive(pathname: string, href: string): boolean {
+  return href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`);
+}

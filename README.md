@@ -1,36 +1,80 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BAHITH | بحث
 
-## Getting Started
+منصة سحابية لإدارة مكتب الخدمات الطلابية والأكاديمية وخدمات البحث العلمي — لوحة إدارة خاصة + بوابة طلاب، على قاعدة بيانات واحدة محمية بـ RLS.
 
-First, run the development server:
+**Status:** Phase 1 of 7 complete (foundation, full database schema + RLS, authentication, RBAC, MFA, admin shell). See [docs/ROADMAP.md](docs/ROADMAP.md).
+
+| | |
+|---|---|
+| Stack | Next.js 16 (App Router) · TypeScript strict · Tailwind v4 · shadcn/ui (Radix) · Supabase (Postgres, Auth, Storage, Realtime) · pgvector · Zod · React Hook Form · Recharts · Vitest · Playwright |
+| Locales | العربية (default, RTL) · English (LTR) · کوردی scaffolded |
+| Docs | [PRD](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [Database & ERD](docs/DATABASE.md) · [Security](docs/SECURITY.md) · [Roadmap](docs/ROADMAP.md) |
+
+## Quick start (local)
+
+Requirements: Node ≥ 20.9, Docker (for the Supabase CLI stack).
+
+```bash
+npm install
+```
+
+```bash
+npx supabase start
+```
+
+Copy the printed API URL, anon key and service-role key into `.env.local` (template: `.env.example`):
+
+```bash
+cp .env.example .env.local
+```
+
+```bash
+npx supabase db reset
+```
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000, register an account, then make it the owner:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run bootstrap:admin -- you@example.com
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Sign in again → `/admin`. In development the seed disables mandatory MFA; turn it on in **Admin → Settings** (it is on by default in production).
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server |
+| `npm run lint` | ESLint (0 warnings allowed) |
+| `npm run typecheck` | `tsc --noEmit` (strict) |
+| `npm test` | Unit tests (Vitest) |
+| `npm run test:db` | Starts a throwaway Postgres 16 + pgvector, applies shim + migrations + seed, runs RLS/isolation/payment tests. Needs local Postgres binaries, or set `DATABASE_URL_TEST` to an **empty** database. |
+| `npm run test:e2e` | Playwright against a production build (public pages, i18n, route protection, headers, forms) |
+| `npm run build` | Production build |
+| `npm run check` | lint + typecheck + unit + db + build |
+| `npm run db:types` | Regenerate `src/types/database.ts` from the migrations |
+| `npm run bootstrap:admin -- <email>` | Grant Super Admin to an existing user (service role, trusted machine only) |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## What works in Phase 1
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Registration (student / researcher), email confirmation, login, logout, password reset.
+- TOTP MFA enrollment & verification; staff data access requires AAL2 **at the database level**.
+- RBAC with 7 roles × 39 permissions, enforced in proxy, server and RLS.
+- Admin shell: collapsible sidebar, mobile drawer, Ctrl/⌘+K command palette with live global search, theme & language switch.
+- Admin pages: Dashboard (live KPIs & charts from the DB), Users & Roles (grant/revoke/deactivate), Settings, Audit Log, Profile.
+- Portal: home, profile. Public landing with live service catalog & plans.
+- Modules from later phases appear in the sidebar **disabled with their phase badge** — no fake buttons.
 
-## Deploy on Vercel
+## Not yet verified here
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The automated suite runs against real PostgreSQL (RLS, triggers, payments) and a production build, but the
+sign-in → MFA → admin journey against a live Supabase Auth server has not been exercised in CI yet
+(it needs Docker / a Supabase project). Do that once with `npx supabase start` before Phase 2.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deployment
+
+Vercel + Supabase. Set the env vars from `.env.example` in Vercel (service role key as a **server** variable), add the production URL to Supabase Auth redirect URLs, run `npx supabase db push`. **Production deploys require the owner's approval.**
