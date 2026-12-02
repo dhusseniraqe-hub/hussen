@@ -64,12 +64,31 @@ test.describe("security", () => {
     "/admin/services",
     "/admin/employees",
     "/admin/tasks",
+    "/admin/invoices",
+    "/admin/payments",
+    "/admin/expenses",
+    "/admin/documents",
+    "/admin/calendar",
+    "/admin/reports",
+    "/admin/import",
     "/portal",
     "/auth/mfa",
   ]) {
     test(`anonymous access to ${path} redirects to login`, async ({ page }) => {
       await page.goto(path);
       await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path).replace(/%/g, "%")}`));
+    });
+  }
+
+  for (const path of [
+    "/admin/reports/export?tab=finance&format=xlsx",
+    "/admin/import/template?entity=customers",
+    "/admin/documents/download/00000000-0000-4000-8000-000000000000",
+  ]) {
+    test(`anonymous file endpoint ${path.split("?")[0]} never serves data`, async ({ request }) => {
+      const res = await request.get(path, { maxRedirects: 0 });
+      expect([302, 303, 307, 308, 401, 403]).toContain(res.status());
+      expect(res.headers()["content-type"] ?? "").not.toContain("spreadsheet");
     });
   }
 

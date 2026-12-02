@@ -54,24 +54,24 @@ export const ADMIN_NAV: NavGroup[] = [
       { key: "services", href: "/admin/services", icon: Sparkles, anyOf: ["services.read"] },
       { key: "tasks", href: "/admin/tasks", icon: ListChecks, anyOf: ["tasks.read_all", "dashboard.view"] },
       { key: "employees", href: "/admin/employees", icon: UserCog, anyOf: ["employees.read"] },
-      { key: "calendar", href: "/admin/calendar", icon: CalendarDays, anyOf: ["calendar.read"], phase: 3 },
+      { key: "calendar", href: "/admin/calendar", icon: CalendarDays, anyOf: ["calendar.read"] },
     ],
   },
   {
     key: "finance",
     items: [
-      { key: "invoices", href: "/admin/invoices", icon: FileText, anyOf: ["finance.read"], phase: 3 },
-      { key: "payments", href: "/admin/payments", icon: Wallet, anyOf: ["finance.read"], phase: 3 },
-      { key: "expenses", href: "/admin/expenses", icon: Receipt, anyOf: ["expenses.read"], phase: 3 },
-      { key: "reports", href: "/admin/reports", icon: BarChart3, anyOf: ["reports.view"], phase: 3 },
+      { key: "invoices", href: "/admin/invoices", icon: FileText, anyOf: ["finance.read"] },
+      { key: "payments", href: "/admin/payments", icon: Wallet, anyOf: ["finance.read"] },
+      { key: "expenses", href: "/admin/expenses", icon: Receipt, anyOf: ["expenses.read"] },
+      { key: "reports", href: "/admin/reports", icon: BarChart3, anyOf: ["reports.view"] },
     ],
   },
   {
     key: "knowledge",
     items: [
-      { key: "documents", href: "/admin/documents", icon: FolderOpen, anyOf: ["documents.read"], phase: 3 },
+      { key: "documents", href: "/admin/documents", icon: FolderOpen, anyOf: ["documents.read"] },
       { key: "library", href: "/admin/library", icon: BookOpen, anyOf: ["library.read"], phase: 5 },
-      { key: "import", href: "/admin/import", icon: FileSpreadsheet, anyOf: ["import.run"], phase: 3 },
+      { key: "import", href: "/admin/import", icon: FileSpreadsheet, anyOf: ["import.run"] },
     ],
   },
   {

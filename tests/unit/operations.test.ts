@@ -175,10 +175,11 @@ describe("list params & navigation", () => {
     expect(listParams({ q: "  ali ", page: "-3" })).toMatchObject({ q: "ali", page: 1 });
     expect(listParams({ page: "abc" }).page).toBe(1);
   });
-  it("phase 2 modules are enabled; later ones stay gated", () => {
+  it("phase 2–3 modules are enabled; later ones stay gated", () => {
     expect(phaseForHref("/admin/customers/123")).toBeUndefined();
     expect(phaseForHref("/admin/orders")).toBeUndefined();
-    expect(phaseForHref("/admin/invoices")).toBe(3);
+    expect(phaseForHref("/admin/invoices")).toBeUndefined();
+    expect(phaseForHref("/admin/documents/x")).toBeUndefined();
     expect(phaseForHref("/admin/library/x")).toBe(5);
   });
   it("employees see customers, orders, services and tasks but not employees", () => {

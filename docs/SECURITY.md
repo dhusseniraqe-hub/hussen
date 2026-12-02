@@ -24,15 +24,18 @@ Threat model: student data (PII, academic work), office finances, and staff acco
 | Private storage | `documents`, `avatars` buckets private; per-folder policies; MIME/size limits | `storage policies` test |
 | Security headers | CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, COOP; `x-powered-by` off | E2E |
 | Deactivation | Inactive profiles lose all permissions instantly (DB) and are signed out | test |
+| Signed download URLs | `/admin/documents/download/[versionId]`: RLS-checked read → scan-status gate → 60 s signed URL → audit `EXPORT` entry | E2E (anon), code review |
+| Upload validation | Signed upload URL for a server-chosen path; finalize re-downloads and verifies magic bytes, OOXML part names, rejects VBA macros, size ≤ 50 MB, SHA-256; rejected objects deleted | `files-import.test.ts`, DB tests |
+| Malware scanning | `MalwareScanner` adapter: ClamAV (clamd INSTREAM) or explicit "skipped" (never "clean"); infected files rejected; `pending/infected/error` block downloads; users cannot set scan status (DB guard) | unit (fake clamd), DB tests |
+| Payment integrity (Phase 3) | Client-generated idempotency key per payment dialog; unique transfer reference per method; confirm/refund require `payments.confirm`; `PaymentProvider` interface + constant-time HMAC webhook verification | DB + unit tests |
+| Spreadsheet injection | CSV/XLSX exports prefix cells starting with `= + - @` | unit |
+| Import safety | Size/row limits, server re-parses on commit (preview never trusted), per-entity permission, single atomic insert | unit |
 
 ## Planned controls (by phase)
 
 | Control | Phase | Plan |
 |---|---|---|
-| Signed download URLs | 3 | Server issues `createSignedUrl(path, 60s)` only after an RLS-checked read of `document_versions` |
-| File validation | 3 | Magic-byte sniffing + extension + MIME + size before upload; reject macros-enabled formats |
-| Malware scanning | 3 | `MalwareScanner` interface (ClamAV via clamd / cloud scanner). `scan_status` stays `pending` → downloads blocked until `clean` |
-| Payment webhooks | 3–4 | HMAC/signature verification per provider, inbox dedupe, server-side status fetch; sandbox keys only until owner approval |
+| Payment webhooks | 4 | HMAC/signature verification per provider, inbox dedupe, server-side status fetch; sandbox keys only until owner approval |
 | External AI consent | 6 | `documents.ai_processing_consent` must be true before any client file leaves the platform |
 | Distributed rate limit | 7 | Shared store (Upstash/Redis) via `setRateLimitStore()` |
 | Nonce-based CSP | 7 | Remove `'unsafe-inline'` scripts |

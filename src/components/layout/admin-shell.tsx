@@ -47,7 +47,7 @@ export function AdminShell({
     <div className="flex min-h-dvh">
       <AdminSidebar permissions={permissions} collapsed={collapsed} onToggle={toggle} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur sm:px-6 print:hidden">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="lg:hidden" aria-label={t.shell.openMenu}>
@@ -82,7 +82,7 @@ export function AdminShell({
             <UserMenu user={user} profileHref="/admin/profile" area="admin" />
           </div>
         </header>
-        <main id="main" className="flex-1 px-3 py-6 sm:px-6 lg:px-8">
+        <main id="main" className="flex-1 px-3 py-6 sm:px-6 lg:px-8 print:p-0">
           {children}
         </main>
       </div>

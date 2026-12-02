@@ -105,6 +105,10 @@ erDiagram
 | Only portal accounts (same office) can be linked to a customer | `customers_check_profile_link` |
 | Orders/tasks can only be assigned to active staff of the office | `ensure_staff_assignee` |
 | Status-change notes recorded in history | `change_order_status()` + `orders_log_status` |
+| One non-void invoice per order; invoice paid = confirmed payments on the invoice or its order | partial unique index + `recalc_invoice_paid` |
+| Invoices with payments cannot be voided | `invoices_guard_void` |
+| One salary expense per employee per month | partial unique index + `generate_salaries()` (definer, checks `expenses.write`) |
+| Users can't self-certify malware scans or write outside their storage folder | `document_versions_guard` (scan result set only by the service role) |
 | Price quote = most specific active rule, min price, urgency multiplier, rounded to whole IQD | `quote_service_price()` |
 
 ## Authorization helpers (`private` schema)
@@ -150,6 +154,7 @@ Storage (`documents` bucket, private): `{office}/office/...` staff by permission
 | `0800_audit` | audit_logs + triggers |
 | `0900_rls` | grants, RLS enablement, all policies |
 | `1000_storage_realtime_rpc` | buckets + storage policies, realtime publication, read-model RPCs |
+| `20261204000100_phase3_finance_documents` | invoice-from-order + one active invoice per order, invoice/order payment linkage, no voiding paid invoices, `generate_salaries`, document-version guard + `add_document_version`, `calendar_feed`, `report_finance`, `report_operations`, `customer_statement` |
 | `20261203000100_phase2_operations` | customer archive/identity guards, portal-link check, staff-assignee check, `change_order_status`, `sync_order_price_from_items`, `quote_service_price`, `staff_workload`, `assignable_staff` |
 
 ### Workflow

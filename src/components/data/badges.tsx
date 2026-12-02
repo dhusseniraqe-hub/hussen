@@ -68,3 +68,46 @@ export function ProgressBar({ value, label }: { value: number; label?: string })
     </div>
   );
 }
+
+const INVOICE_VARIANT: Record<Enums<"invoice_status">, "muted" | "secondary" | "accent" | "destructive" | "outline"> = {
+  draft: "outline",
+  issued: "accent",
+  partially_paid: "accent",
+  paid: "secondary",
+  void: "muted",
+};
+
+export function InvoiceStatusBadge({ status }: { status: Enums<"invoice_status"> }) {
+  const { t } = useI18n();
+  return <Badge variant={INVOICE_VARIANT[status]}>{t.invoices.statuses[status]}</Badge>;
+}
+
+const PAYMENT_VARIANT: Record<Enums<"payment_status">, "muted" | "secondary" | "accent" | "destructive" | "outline"> = {
+  pending: "accent",
+  confirmed: "secondary",
+  failed: "destructive",
+  cancelled: "muted",
+  refunded: "outline",
+};
+
+export function PaymentStatusBadge({ status }: { status: Enums<"payment_status"> }) {
+  const { t } = useI18n();
+  return <Badge variant={PAYMENT_VARIANT[status]}>{t.payments.statuses[status]}</Badge>;
+}
+
+const SCAN_VARIANT: Record<Enums<"scan_status">, "muted" | "secondary" | "accent" | "destructive" | "outline"> = {
+  pending: "accent",
+  clean: "secondary",
+  infected: "destructive",
+  error: "destructive",
+  skipped: "outline",
+};
+
+export function ScanBadge({ status }: { status: Enums<"scan_status"> }) {
+  const { t } = useI18n();
+  return (
+    <Badge variant={SCAN_VARIANT[status]} title={status === "skipped" ? t.documents.scanSkippedHint : undefined}>
+      {t.documents.scanStatuses[status]}
+    </Badge>
+  );
+}

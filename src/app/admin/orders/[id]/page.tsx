@@ -16,6 +16,12 @@ import { OrderItems } from "@/features/orders/components/order-items";
 import { assignableStaff, getOrder } from "@/features/orders/queries";
 import { TaskFormDialog } from "@/features/tasks/components/task-form";
 import { TaskList } from "@/features/tasks/components/task-list";
+import { CreateInvoiceDialog } from "@/features/finance/components/create-invoice-dialog";
+import { PaymentsTable } from "@/features/finance/components/payments-table";
+import { RecordPaymentDialog } from "@/features/finance/components/record-payment-dialog";
+import { orderFinance } from "@/features/finance/queries";
+import { DocumentUploader } from "@/features/documents/components/document-uploader";
+import { listDocuments } from "@/features/documents/queries";
 import { requireStaff } from "@/lib/auth/session";
 import { dueState } from "@/lib/i18n/dates";
 import { formatDate, formatMoney } from "@/lib/i18n/format";
@@ -44,6 +50,13 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const canMoney = session.can("finance.read") || canWrite;
   const staff = canAssign || session.can("tasks.manage") ? await assignableStaff() : [];
   const due = dueState(o.due_date, o.status);
+  const canFinance = session.can("finance.read");
+  const finance = canFinance ? await orderFinance(o.id) : null;
+  const docs = session.can("documents.read")
+    ? await listDocuments({ q: "", category: null, archived: false, orderId: o.id, page: 1 })
+    : null;
+  const paidConfirmed = Number(o.amount_paid);
+  const depositDue = Math.max(0, Number(o.deposit_required) - paidConfirmed);
   const serviceName = service ? (locale === "en" && service.name_en) || service.name_ar : null;
 
   return (
@@ -124,6 +137,80 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             </CardContent>
           </Card>
 
+          {finance && (
+            <Card>
+              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+                <CardTitle>{t.invoices.payments}</CardTitle>
+                <div className="flex flex-wrap gap-2">
+                  {finance.invoice ? (
+                    <Button asChild size="sm" variant="outline">
+                      <Link href={`/admin/invoices/${finance.invoice.id}`}>
+                        {t.invoices.viewInvoice} <span dir="ltr">{finance.invoice.invoice_number}</span>
+                      </Link>
+                    </Button>
+                  ) : (
+                    session.can("finance.write") && o.status !== "cancelled" && <CreateInvoiceDialog orderId={o.id} />
+                  )}
+                  {session.can("finance.write") && o.status !== "cancelled" && (
+                    <RecordPaymentDialog
+                      orderId={o.id}
+                      remaining={Number(o.remaining)}
+                      depositDue={depositDue}
+                      canConfirm={session.can("payments.confirm")}
+                    />
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent>
+                {finance.payments.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{t.payments.empty}</p>
+                ) : (
+                  <PaymentsTable
+                    canAttach={session.can("finance.write") && session.can("documents.write")}
+                    payments={finance.payments}
+                    canConfirm={session.can("payments.confirm")}
+                    canWrite={session.can("finance.write")}
+                  />
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {docs && (
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>{t.documents.title}</CardTitle>
+                {session.can("documents.write") && (
+                  <DocumentUploader
+                    triggerVariant="outline"
+                    preset={{ orderId: o.id, customerId: o.customer_id, category: "deliverable" }}
+                  />
+                )}
+              </CardHeader>
+              <CardContent>
+                {docs.rows.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{t.documents.empty}</p>
+                ) : (
+                  <ul className="divide-y">
+                    {docs.rows.map((d) => (
+                      <li key={d.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                        <Link href={`/admin/documents/${d.id}`} className="font-medium hover:underline">
+                          {d.title}
+                        </Link>
+                        <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                          {t.documents.categories[d.category]} · v{d.current_version}
+                          <Badge variant={d.visibility === "customer" ? "secondary" : "outline"}>
+                            {t.documents.visibilities[d.visibility]}
+                          </Badge>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>{t.orders.tasks}</CardTitle>
@@ -184,7 +271,6 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                     <dd className="tabular-nums">{formatMoney(o.remaining, locale)}</dd>
                   </div>
                 </dl>
-                <p className="mt-3 text-xs text-muted-foreground">{t.orders.paidHint}</p>
               </CardContent>
             </Card>
           )}

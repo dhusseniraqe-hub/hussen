@@ -2,7 +2,7 @@
 
 منصة سحابية لإدارة مكتب الخدمات الطلابية والأكاديمية وخدمات البحث العلمي — لوحة إدارة خاصة + بوابة طلاب، على قاعدة بيانات واحدة محمية بـ RLS.
 
-**Status:** Phases 1–2 of 7 complete (foundation, schema + RLS, auth, RBAC, MFA, admin shell; customers, orders, services & pricing, employees, tasks). See [docs/ROADMAP.md](docs/ROADMAP.md).
+**Status:** Phases 1–3 of 7 complete (foundation, schema + RLS, auth, RBAC, MFA, admin shell; customers, orders, services & pricing, employees, tasks; invoices, payments, expenses, documents, calendar, reports, data import). See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 | | |
 |---|---|
@@ -59,7 +59,7 @@ Sign in again → `/admin`. In development the seed disables mandatory MFA; turn
 | `npm run db:types` | Regenerate `src/types/database.ts` from the migrations |
 | `npm run bootstrap:admin -- <email>` | Grant Super Admin to an existing user (service role, trusted machine only) |
 
-## What works (Phases 1–2)
+## What works (Phases 1–3)
 
 - Registration (student / researcher), email confirmation, login, logout, password reset.
 - TOTP MFA enrollment & verification; staff data access requires AAL2 **at the database level**.
@@ -70,6 +70,9 @@ Sign in again → `/admin`. In development the seed disables mandatory MFA; turn
 - **Services & pricing:** catalog CRUD, per-level pricing rules with validity windows, live price calculator.
 - **Orders:** filters, create/edit with customer search + price-from-rules, status machine with notes/cancel reasons, progress, assignment, line items, history, tasks.
 - **Tasks:** mine/all, create, status by assignee, internal 1–5 rating. **Employees:** records + workload/productivity.
+- **Finance:** invoices from orders (printable / PDF), payment & deposit ledger with duplicate protection, confirm/refund, receipts, expenses and monthly salary generation.
+- **Documents:** direct-to-storage uploads with server-side type/macro checks, SHA-256, malware-scanner adapter, versions, tags, signed 60-second downloads (audited).
+- **Calendar** (events + order deadlines + task due dates), **Reports** (finance, operations, customer statement; Excel/CSV/print), **Data import** (customers, orders, sources from XLSX/CSV with preview and dedupe).
 - Portal: home, profile. Public landing with live service catalog & plans.
 - Modules from later phases appear in the sidebar **disabled with their phase badge** — no fake buttons.
 
@@ -79,7 +82,7 @@ The automated suite runs against real PostgreSQL (RLS, triggers, payments, Phase
 production build, but the app has not yet run against a live Supabase stack (Auth + PostgREST): the
 sign-in → MFA → admin journey and the Phase 2 screens' server actions are verified only through the
 database tests, type checks and visual previews. Run `npx supabase start` locally and click through
-once before Phase 3.
+once before Phase 4. Document uploads also need the Storage API, and malware scanning needs a real clamd (`MALWARE_SCANNER=clamav`).
 
 ## Deployment
 
