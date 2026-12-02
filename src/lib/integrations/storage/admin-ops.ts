@@ -35,3 +35,14 @@ export async function auditDownload(opts: { officeId: string; actorId: string; v
     new_data: { file_name: opts.fileName },
   });
 }
+
+/**
+ * Sign a short-lived download URL. Callers MUST first prove visibility with an
+ * RLS-scoped read of the document version (portal users cannot sign office-folder
+ * paths themselves because storage policies limit them to their own folder).
+ */
+export async function signDownloadUrl(path: string, fileName: string, seconds = 60): Promise<string | null> {
+  const admin = createAdminClient();
+  const { data } = await admin.storage.from("documents").createSignedUrl(path, seconds, { download: fileName });
+  return data?.signedUrl ?? null;
+}

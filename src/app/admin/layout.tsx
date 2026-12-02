@@ -10,7 +10,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <AdminShell
-      user={{ name: session.profile.full_name, email: session.email, roles: session.roles, isStaff: true }}
+      user={{
+        id: session.userId,
+        name: session.profile.full_name,
+        email: session.email,
+        roles: session.roles,
+        isStaff: true,
+      }}
       permissions={[...session.permissions]}
       initialCollapsed={collapsed}
     >

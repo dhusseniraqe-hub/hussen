@@ -28,6 +28,10 @@ Threat model: student data (PII, academic work), office finances, and staff acco
 | Upload validation | Signed upload URL for a server-chosen path; finalize re-downloads and verifies magic bytes, OOXML part names, rejects VBA macros, size ≤ 50 MB, SHA-256; rejected objects deleted | `files-import.test.ts`, DB tests |
 | Malware scanning | `MalwareScanner` adapter: ClamAV (clamd INSTREAM) or explicit "skipped" (never "clean"); infected files rejected; `pending/infected/error` block downloads; users cannot set scan status (DB guard) | unit (fake clamd), DB tests |
 | Payment integrity (Phase 3) | Client-generated idempotency key per payment dialog; unique transfer reference per method; confirm/refund require `payments.confirm`; `PaymentProvider` interface + constant-time HMAC webhook verification | DB + unit tests |
+| Portal write path | Students have no table write access to orders/payments/customers; every action is a definer RPC that requires `portal.access` and proves ownership; IDOR attempts return "not found" | `phase4-portal.test.ts` |
+| Chat privacy | Realtime + RLS: internal notes never reach students; staff names exposed to students only via `order_participants()` | DB tests |
+| Webhooks | `/api/payments/webhook/[provider]`: raw-body HMAC (constant time), size limit, inbox dedupe `(provider, event_id)`, invalid signatures recorded but never acted on | unit + E2E |
+| Sandbox gateway | Enabled only with `PAYMENTS_MODE=test` + secret and never when `NODE_ENV=production`; payments flagged `provider=sandbox` | unit + E2E (404 in prod build) |
 | Spreadsheet injection | CSV/XLSX exports prefix cells starting with `= + - @` | unit |
 | Import safety | Size/row limits, server re-parses on commit (preview never trusted), per-entity permission, single atomic insert | unit |
 
@@ -35,7 +39,7 @@ Threat model: student data (PII, academic work), office finances, and staff acco
 
 | Control | Phase | Plan |
 |---|---|---|
-| Payment webhooks | 4 | HMAC/signature verification per provider, inbox dedupe, server-side status fetch; sandbox keys only until owner approval |
+| Real gateway adapters | 6–7 | ZainCash / Qi Card / Vee Pay adapters on the `PaymentProvider` interface once merchant credentials exist (owner approval) |
 | External AI consent | 6 | `documents.ai_processing_consent` must be true before any client file leaves the platform |
 | Distributed rate limit | 7 | Shared store (Upstash/Redis) via `setRateLimitStore()` |
 | Nonce-based CSP | 7 | Remove `'unsafe-inline'` scripts |

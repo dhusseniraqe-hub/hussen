@@ -772,6 +772,7 @@ export type Database = {
           created_by: string | null;
           created_at: string;
           updated_at: string;
+          estimated_price: number | null;
         };
         Insert: {
           id?: string;
@@ -802,6 +803,7 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          estimated_price?: number | null;
         };
         Update: {
           id?: string;
@@ -832,6 +834,7 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          estimated_price?: number | null;
         };
         Relationships: [];
       };
@@ -1659,15 +1662,23 @@ export type Database = {
       dashboard_revenue_series: { Args: { p_days?: number }; Returns: { day: string; revenue: number; expenses: number }[] };
       generate_salaries: { Args: { p_period: unknown }; Returns: number };
       global_search: { Args: { p_query: string; p_limit?: number }; Returns: { kind: string; id: string; title: string; subtitle: string; href: string }[] };
+      mark_all_notifications_read: { Args: Record<PropertyKey, never>; Returns: number };
+      mark_order_messages_read: { Args: { p_order_id: string }; Returns: number };
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] };
       my_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
+      order_participants: { Args: { p_order_id: string }; Returns: { id: string; full_name: string; is_staff: boolean }[] };
       order_status_transition_allowed: { Args: { p_from: Database["public"]["Enums"]["order_status"]; p_to: Database["public"]["Enums"]["order_status"] }; Returns: boolean };
       orders_by_status: { Args: Record<PropertyKey, never>; Returns: { status: Database["public"]["Enums"]["order_status"]; total: number }[] };
       payment_status_transition_allowed: { Args: { p_from: Database["public"]["Enums"]["payment_status"]; p_to: Database["public"]["Enums"]["payment_status"] }; Returns: boolean };
+      portal_request_revision: { Args: { p_order_id: string; p_note: string }; Returns: undefined };
+      portal_respond_quotation: { Args: { p_quotation_id: string; p_accept: boolean; p_note?: string }; Returns: undefined };
+      portal_submit_payment: { Args: { p_order_id: string; p_amount: number; p_method: Database["public"]["Enums"]["payment_method"]; p_reference: string; p_document_id: string; p_idempotency_key: string }; Returns: string };
+      portal_submit_request: { Args: { p_service_id: string; p_title: string; p_details: string; p_academic_level?: Database["public"]["Enums"]["academic_level"]; p_pages?: number; p_language?: string; p_due_date?: unknown; p_urgent?: boolean }; Returns: string };
       quote_service_price: { Args: { p_service_id: string; p_level?: Database["public"]["Enums"]["academic_level"]; p_units?: number; p_urgent?: boolean }; Returns: { pricing_unit: string; unit_price: number; units: number; min_price: number; urgent_multiplier: number; total: number }[] };
       report_finance: { Args: { p_from: unknown; p_to: unknown }; Returns: Json };
       report_operations: { Args: { p_from: unknown; p_to: unknown }; Returns: Json };
       revoke_role: { Args: { p_user_id: string; p_role_code: string }; Returns: undefined };
+      send_quotation: { Args: { p_quotation_id: string }; Returns: undefined };
       set_user_active: { Args: { p_user_id: string; p_active: boolean }; Returns: undefined };
       staff_workload: { Args: { p_days?: number }; Returns: { profile_id: string; full_name: string; open_orders: number; overdue_orders: number; completed_orders: number; on_time_rate: number; open_tasks: number; done_tasks: number; avg_rating: number }[] };
       sync_order_price_from_items: { Args: { p_order_id: string }; Returns: number };

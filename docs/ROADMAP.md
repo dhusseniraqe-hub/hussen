@@ -7,8 +7,8 @@
 | **Phase 1** | Project setup, architecture, full DB schema + RLS, authentication, roles, admin layout | ✅ منفّذة |
 | **Phase 2** | Customers, Orders, Services, Employees, Tasks (CRUD كامل) | ✅ منفّذة |
 | **Phase 3** | Invoices, Payments, Expenses, Documents, Reports, Calendar, Data Migration | ✅ منفّذة |
-| Phase 4 | Student Portal, Service Requests, Quotations, Order Tracking, Chat (Realtime), Payment gateways (test mode) | ⏳ التالية |
-| Phase 5 | Academic Search (OpenAlex/Crossref/S2/Unpaywall/PubMed), Reference Management, CSL | ⏳ |
+| **Phase 4** | Student Portal, Service Requests, Quotations, Order Tracking, Chat (Realtime), Payment gateways (test mode) | ✅ منفّذة |
+| Phase 5 | Academic Search (OpenAlex/Crossref/S2/Unpaywall/PubMed), Reference Management, CSL | ⏳ التالية |
 | Phase 6 | AI Tools, RAG (pgvector), Subscriptions & usage limits | ⏳ |
 | Phase 7 | Security review, E2E coverage, performance, Vercel deployment (بموافقة المالك) | ⏳ |
 
@@ -67,9 +67,30 @@
 - **فحص البرمجيات الخبيثة:** عميل ClamAV مختبر مقابل خادم clamd وهمي فقط؛ يحتاج ضبط `MALWARE_SCANNER=clamav` وخادم clamd حقيقي في الإنتاج.
 - **حد الرفع:** 50 ميغابايت للملفات، و2 ميغابايت/2000 صف للاستيراد.
 
-## Phase 4 — الخطة
-1. بوابة الطالب: كتالوج الخدمات وتفاصيلها، حاسبة السعر الذكية، نموذج طلب الخدمة مع رفع الملفات.
-2. عروض الأسعار: إرسال من الإدارة، قبول/رفض الطالب، التحول التلقائي لحالة الطلب.
-3. تتبع الطلب، الفواتير والمدفوعات للطالب، رفع وصل التحويل، طلب التعديل، استلام الملفات النهائية.
-4. محادثة الطلب (Realtime) والإشعارات.
-5. محولات ZainCash / Qi Card / Vee Pay بوضع اختبار معلن، Webhooks موقّعة.
+## Phase 4 — ما تم تسليمه
+
+- [x] **قاعدة البيانات** (`20261205000100_phase4_portal.sql`): كل إجراءات الطالب عبر دوال `SECURITY DEFINER` تتحقق من صلاحية البوابة وملكية الطلب:
+  - `portal_submit_request()` — ينشئ سجل العميل تلقائيًا عند أول طلب، يحسب السعر التقديري، يمنع إغراق الطلبات (5 طلبات جديدة كحد أقصى)، ويُشعر الفريق.
+  - `send_quotation()` / `portal_respond_quotation()` — العرض المسودة لا يراه الطالب؛ القبول يعتمد السعر والعربون وينقل الطلب إلى «بانتظار الدفع»، والرفض يعيده إلى «جديد»، ورفض العروض المنتهية.
+  - `portal_request_revision()` — بعد التسليم فقط، مع ملاحظة في السجل ورسالة في المحادثة.
+  - `portal_submit_payment()` — دفعة بوصل تحويل (قيد المراجعة)، لا تتجاوز المتبقي مع احتساب الدفعات المعلّقة، ورقم الحوالة لا يتكرر.
+  - `mark_order_messages_read()`، `mark_all_notifications_read()`، `order_participants()`.
+  - **إشعارات تلقائية** (Triggers) لتغيير الحالة، الرسائل، عروض الأسعار، الدفعات — تُعرض بلغة القارئ.
+  - حماية: الطالب لا يرفق ملفات إلا بطلباته، والإشعارات لا يتغير فيها إلا حالة القراءة.
+- [x] **بوابة الطالب:** الرئيسية (مؤشرات + آخر الطلبات)، كتالوج الخدمات، تفاصيل الخدمة مع حاسبة السعر الذكية، نموذج طلب الخدمة مع تقدير حي، طلباتي، صفحة تتبع الطلب (مراحل، عرض السعر وقبوله/رفضه، الملفات رفعًا وتنزيلًا، المحادثة، الدفع بوصل، طلب تعديل)، الفواتير والمدفوعات، الإشعارات، مركز المساعدة.
+- [x] **المحادثة الفورية** (Supabase Realtime، تخضع لـ RLS) مع الملاحظات الداخلية للموظفين وإشعارات القراءة.
+- [x] **جرس الإشعارات** في لوحة الإدارة والبوابة مع تحديث فوري.
+- [x] **الإدارة:** بطاقة عروض الأسعار (إنشاء مسودة/إرسال، التقدير من البوابة)، المحادثة في صفحة الطلب، صفحة الإشعارات.
+- [x] **بوابة دفع بوضع الاختبار (Sandbox):** دفعة معلّقة ← صفحة دفع تجريبية ← Webhook موقّع HMAC ← صندوق أحداث يمنع التكرار ← تحديث السجل. **تعمل فقط** مع `PAYMENTS_MODE=test` وخارج بناء الإنتاج.
+- [x] اختبارات: قاعدة بيانات 75 (12 جديدة لرحلة البوابة وIDOR)، وحدات 72، E2E 86.
+
+### ملاحظات صريحة
+- **زين كاش / كي كارد / Vee Pay:** لم تُربط فعليًا — تحتاج حسابات تاجر ووثائق API الرسمية وموافقة المالك. الواجهة `PaymentProvider` وWebhook والتحقق من التوقيع جاهزة لاستقبال المحولات الحقيقية.
+- **Realtime:** يعمل عبر Supabase Realtime؛ لم يُختبر هنا لعدم توفر خادم Supabase.
+
+## Phase 5 — الخطة
+1. محولات البحث: OpenAlex، Crossref، Semantic Scholar، Unpaywall، PubMed — مع Cache وRate limit ومعالجة أخطاء، بدون اختلاق أي بيانات.
+2. صفحة البحث (كلمات، عنوان، مؤلف، DOI، سنة، تخصص، وصول مفتوح) مع إزالة التكرار وPagination.
+3. مساحة البحث الشخصية والمراجع المحفوظة (CSL-JSON).
+4. توليد الاستشهادات (APA 7، MLA، Harvard، Chicago، IEEE، Vancouver) وتصدير BibTeX/RIS/CSV.
+5. المكتبة البحثية في لوحة الإدارة (داخلي/عام).

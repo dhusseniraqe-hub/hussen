@@ -22,6 +22,10 @@ import { RecordPaymentDialog } from "@/features/finance/components/record-paymen
 import { orderFinance } from "@/features/finance/queries";
 import { DocumentUploader } from "@/features/documents/components/document-uploader";
 import { listDocuments } from "@/features/documents/queries";
+import { OrderChat } from "@/features/chat/components/order-chat";
+import { loadChat } from "@/features/chat/queries";
+import { QuotationsCard } from "@/features/quotations/components/quotations-card";
+import { defaultDepositPercent } from "@/features/orders/queries";
 import { requireStaff } from "@/lib/auth/session";
 import { dueState } from "@/lib/i18n/dates";
 import { formatDate, formatMoney } from "@/lib/i18n/format";
@@ -41,7 +45,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
   const data = await getOrder(id);
   if (!data) notFound(); // RLS: not visible = not found (no IDOR oracle)
-  const { order: o, customer, service, items, history, tasks, profileName } = data;
+  const { order: o, customer, service, items, history, tasks, quotations, profileName } = data;
 
   const canWrite = session.can("orders.write");
   const isAssignee = o.assigned_to === session.userId;
@@ -52,6 +56,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const due = dueState(o.due_date, o.status);
   const canFinance = session.can("finance.read");
   const finance = canFinance ? await orderFinance(o.id) : null;
+  const [chat, depositPercent] = await Promise.all([loadChat(o.id), defaultDepositPercent()]);
   const docs = session.can("documents.read")
     ? await listDocuments({ q: "", category: null, archived: false, orderId: o.id, page: 1 })
     : null;
@@ -134,6 +139,41 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             </CardHeader>
             <CardContent>
               <OrderItems orderId={o.id} items={items} price={Number(o.price)} canEdit={canWrite} />
+            </CardContent>
+          </Card>
+
+          {(canWrite || session.can("orders.read_all")) && (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t.quotations.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <QuotationsCard
+                  orderId={o.id}
+                  quotations={quotations}
+                  canWrite={canWrite && o.status !== "cancelled" && o.status !== "completed"}
+                  suggestedAmount={Number(o.price)}
+                  estimate={o.estimated_price === null ? null : Number(o.estimated_price)}
+                  depositPercent={depositPercent}
+                  hasPortalAccount={Boolean(customer?.profile_id)}
+                />
+              </CardContent>
+            </Card>
+          )}
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{t.chat.title}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <OrderChat
+                orderId={o.id}
+                currentUserId={session.userId}
+                initial={chat.messages}
+                names={chat.names}
+                staffIds={chat.staffIds}
+                isStaff
+              />
             </CardContent>
           </Card>
 

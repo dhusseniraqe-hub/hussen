@@ -79,10 +79,10 @@ export async function getOrder(id: string) {
   const { data: order } = await supabase.from("orders").select("*").eq("id", id).maybeSingle();
   if (!order) return null;
 
-  const [customer, service, items, history, tasks] = await Promise.all([
+  const [customer, service, items, history, quotations, tasks] = await Promise.all([
     supabase
       .from("customers")
-      .select("id, full_name, customer_number, phone")
+      .select("id, full_name, customer_number, phone, profile_id")
       .eq("id", order.customer_id)
       .maybeSingle(),
     order.service_id
@@ -90,6 +90,11 @@ export async function getOrder(id: string) {
       : Promise.resolve({ data: null }),
     supabase.from("order_items").select("*").eq("order_id", id).order("sort_order").order("created_at"),
     supabase.from("order_status_history").select("*").eq("order_id", id).order("changed_at", { ascending: false }),
+    supabase
+      .from("quotations")
+      .select("id, quotation_number, amount, deposit_amount, valid_until, notes, status, sent_at, responded_at")
+      .eq("order_id", id)
+      .order("created_at", { ascending: false }),
     supabase
       .from("tasks")
       .select("id, title, status, priority, due_at, assigned_to")
@@ -112,6 +117,11 @@ export async function getOrder(id: string) {
     items: items.data ?? [],
     history: history.data ?? [],
     tasks: tasks.data ?? [],
+    quotations: (quotations.data ?? []).map((q) => ({
+      ...q,
+      amount: Number(q.amount),
+      deposit_amount: Number(q.deposit_amount),
+    })),
     profileName: (pid: string | null) => (pid ? (names.profile.get(pid) ?? "—") : null),
   };
 }

@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useI18n } from "@/lib/i18n/client";
 
-export type MenuUser = { name: string; email: string | null; roles: string[]; isStaff: boolean };
+export type MenuUser = { id: string; name: string; email: string | null; roles: string[]; isStaff: boolean };
 
 export function initials(name: string, fallback = "؟") {
   const parts = name.trim().split(/\s+/).filter(Boolean);

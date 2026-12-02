@@ -23,6 +23,7 @@ import { ACCEPT_ATTR, expectedMime, MAX_UPLOAD_BYTES } from "@/lib/files/policy"
 import { useI18n } from "@/lib/i18n/client";
 import { createClient } from "@/lib/supabase/client";
 import { Constants, type Enums } from "@/types/database";
+import { finalizePortalUploadAction, preparePortalUploadAction } from "@/features/portal/actions";
 import { finalizeUploadAction, prepareUploadAction } from "../actions";
 
 type Preset = {
@@ -44,7 +45,9 @@ export function DocumentUploader({
   triggerLabel,
   triggerVariant = "default",
   onDone,
+  area = "office",
 }: {
+  area?: "office" | "portal";
   documentId?: string;
   preset?: Preset;
   triggerLabel?: string;
@@ -75,21 +78,29 @@ export function DocumentUploader({
     if (!documentId && title.trim().length === 0) return setError(t.validation.required);
 
     startTransition(async () => {
-      const prep = await prepareUploadAction({
-        documentId: documentId ?? null,
-        file: { fileName: file.name, size: file.size },
-        meta: documentId
-          ? undefined
-          : {
+      const prep =
+        area === "portal"
+          ? await preparePortalUploadAction({
+              orderId: preset.orderId,
               title,
               category,
-              visibility,
-              description: "",
-              tags,
-              orderId: preset.orderId ?? "",
-              customerId: preset.customerId ?? "",
-            },
-      });
+              file: { fileName: file.name, size: file.size },
+            })
+          : await prepareUploadAction({
+              documentId: documentId ?? null,
+              file: { fileName: file.name, size: file.size },
+              meta: documentId
+                ? undefined
+                : {
+                    title,
+                    category,
+                    visibility,
+                    description: "",
+                    tags,
+                    orderId: preset.orderId ?? "",
+                    customerId: preset.customerId ?? "",
+                  },
+            });
       if (!prep.ok || !prep.data) return setError(message(prep.ok ? "generic" : prep.error));
 
       const supabase = createClient();
@@ -100,12 +111,19 @@ export function DocumentUploader({
         });
       if (upErr) return setError(docErrors.storage!);
 
-      const fin = await finalizeUploadAction({
-        documentId: prep.data.documentId,
-        path: prep.data.path,
-        fileName: file.name,
-        paymentId: preset.paymentId ?? null,
-      });
+      const fin =
+        area === "portal"
+          ? await finalizePortalUploadAction({
+              documentId: prep.data.documentId,
+              path: prep.data.path,
+              fileName: file.name,
+            })
+          : await finalizeUploadAction({
+              documentId: prep.data.documentId,
+              path: prep.data.path,
+              fileName: file.name,
+              paymentId: preset.paymentId ?? null,
+            });
       if (!fin.ok) return setError(message(fin.error));
 
       toast.success(t.documents.uploaded);
@@ -157,37 +175,43 @@ export function DocumentUploader({
                     value={category}
                     onChange={(e) => setCategory(e.target.value as Enums<"document_category">)}
                   >
-                    {Constants.public.Enums.document_category.map((c) => (
-                      <option key={c} value={c}>
-                        {t.documents.categories[c]}
-                      </option>
-                    ))}
+                    {Constants.public.Enums.document_category
+                      .filter((c) => area === "office" || (c !== "deliverable" && c !== "contract"))
+                      .map((c) => (
+                        <option key={c} value={c}>
+                          {t.documents.categories[c]}
+                        </option>
+                      ))}
                   </NativeSelect>
                 </div>
+                {area === "office" && (
+                  <div className="grid gap-2">
+                    <Label htmlFor={`${ids}-vis`}>{t.documents.visibility}</Label>
+                    <NativeSelect
+                      id={`${ids}-vis`}
+                      value={visibility}
+                      onChange={(e) => setVisibility(e.target.value as Enums<"document_visibility">)}
+                    >
+                      {Constants.public.Enums.document_visibility.map((v) => (
+                        <option key={v} value={v}>
+                          {t.documents.visibilities[v]}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </div>
+                )}
+              </div>
+              {area === "office" && (
                 <div className="grid gap-2">
-                  <Label htmlFor={`${ids}-vis`}>{t.documents.visibility}</Label>
-                  <NativeSelect
-                    id={`${ids}-vis`}
-                    value={visibility}
-                    onChange={(e) => setVisibility(e.target.value as Enums<"document_visibility">)}
-                  >
-                    {Constants.public.Enums.document_visibility.map((v) => (
-                      <option key={v} value={v}>
-                        {t.documents.visibilities[v]}
-                      </option>
-                    ))}
-                  </NativeSelect>
+                  <Label htmlFor={`${ids}-tags`}>{t.documents.tags}</Label>
+                  <Input
+                    id={`${ids}-tags`}
+                    value={tags}
+                    onChange={(e) => setTags(e.target.value)}
+                    placeholder={t.documents.tagsHint}
+                  />
                 </div>
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor={`${ids}-tags`}>{t.documents.tags}</Label>
-                <Input
-                  id={`${ids}-tags`}
-                  value={tags}
-                  onChange={(e) => setTags(e.target.value)}
-                  placeholder={t.documents.tagsHint}
-                />
-              </div>
+              )}
             </>
           )}
           <SubmitButton pending={pending}>{pending ? t.documents.uploading : t.documents.upload}</SubmitButton>

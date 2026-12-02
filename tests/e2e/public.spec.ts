@@ -71,7 +71,14 @@ test.describe("security", () => {
     "/admin/calendar",
     "/admin/reports",
     "/admin/import",
+    "/admin/notifications",
     "/portal",
+    "/portal/services",
+    "/portal/request",
+    "/portal/orders",
+    "/portal/invoices",
+    "/portal/notifications",
+    "/portal/help",
     "/auth/mfa",
   ]) {
     test(`anonymous access to ${path} redirects to login`, async ({ page }) => {
@@ -91,6 +98,20 @@ test.describe("security", () => {
       expect(res.headers()["content-type"] ?? "").not.toContain("spreadsheet");
     });
   }
+
+  test("payment webhooks reject unknown providers and the sandbox is off in production builds", async ({ request }) => {
+    expect((await request.post("/api/payments/webhook/unknown", { data: "{}" })).status()).toBe(404);
+    const sandbox = await request.post("/api/payments/webhook/sandbox", {
+      data: JSON.stringify({ id: "evt_1", reference: "SBX-x", status: "confirmed" }),
+      headers: { "x-bahith-signature": "deadbeef" },
+    });
+    expect(sandbox.status()).toBe(404);
+  });
+
+  test("anonymous portal file downloads redirect to login", async ({ request }) => {
+    const res = await request.get("/portal/files/00000000-0000-4000-8000-000000000000", { maxRedirects: 0 });
+    expect([302, 303, 307, 308]).toContain(res.status());
+  });
 
   test("cross-site POST to sign-out is rejected (CSRF)", async ({ request }) => {
     const res = await request.post("/auth/signout", { headers: { origin: "https://evil.example" }, maxRedirects: 0 });
