@@ -44,17 +44,16 @@ export const ADMIN_NAV: NavGroup[] = [
   {
     key: "operations",
     items: [
-      { key: "customers", href: "/admin/customers", icon: Users, anyOf: ["customers.read"], phase: 2 },
+      { key: "customers", href: "/admin/customers", icon: Users, anyOf: ["customers.read"] },
       {
         key: "orders",
         href: "/admin/orders",
         icon: ClipboardList,
         anyOf: ["orders.read_all", "orders.read_assigned"],
-        phase: 2,
       },
-      { key: "services", href: "/admin/services", icon: Sparkles, anyOf: ["services.read"], phase: 2 },
-      { key: "tasks", href: "/admin/tasks", icon: ListChecks, anyOf: ["tasks.read_all", "dashboard.view"], phase: 2 },
-      { key: "employees", href: "/admin/employees", icon: UserCog, anyOf: ["employees.read"], phase: 2 },
+      { key: "services", href: "/admin/services", icon: Sparkles, anyOf: ["services.read"] },
+      { key: "tasks", href: "/admin/tasks", icon: ListChecks, anyOf: ["tasks.read_all", "dashboard.view"] },
+      { key: "employees", href: "/admin/employees", icon: UserCog, anyOf: ["employees.read"] },
       { key: "calendar", href: "/admin/calendar", icon: CalendarDays, anyOf: ["calendar.read"], phase: 3 },
     ],
   },

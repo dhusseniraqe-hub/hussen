@@ -53,7 +53,20 @@ test.describe("security", () => {
     expect(h["x-powered-by"]).toBeUndefined();
   });
 
-  for (const path of ["/admin", "/admin/users", "/admin/settings", "/portal", "/auth/mfa"]) {
+  for (const path of [
+    "/admin",
+    "/admin/users",
+    "/admin/settings",
+    "/admin/customers",
+    "/admin/customers/new",
+    "/admin/orders",
+    "/admin/orders/new",
+    "/admin/services",
+    "/admin/employees",
+    "/admin/tasks",
+    "/portal",
+    "/auth/mfa",
+  ]) {
     test(`anonymous access to ${path} redirects to login`, async ({ page }) => {
       await page.goto(path);
       await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path).replace(/%/g, "%")}`));

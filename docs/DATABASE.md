@@ -101,6 +101,11 @@ erDiagram
 | No staff role from signup metadata | `handle_new_user` only accepts `student|researcher` |
 | No privilege escalation | `assign_role`/`revoke_role`/`set_user_active` rank checks; last super admin protected |
 | Users can't edit privileged profile columns | `guard_profile_update` trigger |
+| Archiving customers needs `customers.archive`; customer number immutable | `customers_guard_update` |
+| Only portal accounts (same office) can be linked to a customer | `customers_check_profile_link` |
+| Orders/tasks can only be assigned to active staff of the office | `ensure_staff_assignee` |
+| Status-change notes recorded in history | `change_order_status()` + `orders_log_status` |
+| Price quote = most specific active rule, min price, urgency multiplier, rounded to whole IQD | `quote_service_price()` |
 
 ## Authorization helpers (`private` schema)
 
@@ -112,7 +117,7 @@ erDiagram
 | `my_customer_ids()` | Customers linked to the caller (portal ownership) |
 | `aal_ok()` | MFA policy check |
 
-Public RPCs: `my_permissions()`, `my_roles()`, `assign_role()`, `revoke_role()`, `set_user_active()`, `global_search()`, `dashboard_kpis()`, `dashboard_revenue_series()`, `orders_by_status()`. Read-model RPCs are `SECURITY INVOKER` so RLS applies.
+Public RPCs: `change_order_status()`, `sync_order_price_from_items()`, `quote_service_price()` (also anon), `staff_workload()`, `assignable_staff()`, `my_permissions()`, `my_roles()`, `assign_role()`, `revoke_role()`, `set_user_active()`, `global_search()`, `dashboard_kpis()`, `dashboard_revenue_series()`, `orders_by_status()`. Read-model RPCs are `SECURITY INVOKER` so RLS applies.
 
 ## RLS summary
 
@@ -145,6 +150,7 @@ Storage (`documents` bucket, private): `{office}/office/...` staff by permission
 | `0800_audit` | audit_logs + triggers |
 | `0900_rls` | grants, RLS enablement, all policies |
 | `1000_storage_realtime_rpc` | buckets + storage policies, realtime publication, read-model RPCs |
+| `20261203000100_phase2_operations` | customer archive/identity guards, portal-link check, staff-assignee check, `change_order_status`, `sync_order_price_from_items`, `quote_service_price`, `staff_workload`, `assignable_staff` |
 
 ### Workflow
 ```bash

@@ -108,7 +108,7 @@ async function main() {
   ).rows;
 
   const fmtArgType = (t: string): string => {
-    const map: Record<string, string> = { text: "string", uuid: "string", integer: "number", boolean: "boolean" };
+    const map: Record<string, string> = { text: "string", uuid: "string", integer: "number", numeric: "number", boolean: "boolean" };
     if (map[t]) return map[t];
     const bare = t.replace(/^public\./, "");
     if (enumNames.has(bare)) return `Database["public"]["Enums"]["${bare}"]`;

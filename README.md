@@ -2,7 +2,7 @@
 
 منصة سحابية لإدارة مكتب الخدمات الطلابية والأكاديمية وخدمات البحث العلمي — لوحة إدارة خاصة + بوابة طلاب، على قاعدة بيانات واحدة محمية بـ RLS.
 
-**Status:** Phase 1 of 7 complete (foundation, full database schema + RLS, authentication, RBAC, MFA, admin shell). See [docs/ROADMAP.md](docs/ROADMAP.md).
+**Status:** Phases 1–2 of 7 complete (foundation, schema + RLS, auth, RBAC, MFA, admin shell; customers, orders, services & pricing, employees, tasks). See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 | | |
 |---|---|
@@ -59,21 +59,27 @@ Sign in again → `/admin`. In development the seed disables mandatory MFA; turn
 | `npm run db:types` | Regenerate `src/types/database.ts` from the migrations |
 | `npm run bootstrap:admin -- <email>` | Grant Super Admin to an existing user (service role, trusted machine only) |
 
-## What works in Phase 1
+## What works (Phases 1–2)
 
 - Registration (student / researcher), email confirmation, login, logout, password reset.
 - TOTP MFA enrollment & verification; staff data access requires AAL2 **at the database level**.
 - RBAC with 7 roles × 39 permissions, enforced in proxy, server and RLS.
 - Admin shell: collapsible sidebar, mobile drawer, Ctrl/⌘+K command palette with live global search, theme & language switch.
 - Admin pages: Dashboard (live KPIs & charts from the DB), Users & Roles (grant/revoke/deactivate), Settings, Audit Log, Profile.
+- **Customers:** search/filter/paginate, create/edit, archive/restore, internal notes, link to a portal account, order history.
+- **Services & pricing:** catalog CRUD, per-level pricing rules with validity windows, live price calculator.
+- **Orders:** filters, create/edit with customer search + price-from-rules, status machine with notes/cancel reasons, progress, assignment, line items, history, tasks.
+- **Tasks:** mine/all, create, status by assignee, internal 1–5 rating. **Employees:** records + workload/productivity.
 - Portal: home, profile. Public landing with live service catalog & plans.
 - Modules from later phases appear in the sidebar **disabled with their phase badge** — no fake buttons.
 
 ## Not yet verified here
 
-The automated suite runs against real PostgreSQL (RLS, triggers, payments) and a production build, but the
-sign-in → MFA → admin journey against a live Supabase Auth server has not been exercised in CI yet
-(it needs Docker / a Supabase project). Do that once with `npx supabase start` before Phase 2.
+The automated suite runs against real PostgreSQL (RLS, triggers, payments, Phase 2 business rules) and a
+production build, but the app has not yet run against a live Supabase stack (Auth + PostgREST): the
+sign-in → MFA → admin journey and the Phase 2 screens' server actions are verified only through the
+database tests, type checks and visual previews. Run `npx supabase start` locally and click through
+once before Phase 3.
 
 ## Deployment
 
