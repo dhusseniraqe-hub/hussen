@@ -32,6 +32,8 @@ Threat model: student data (PII, academic work), office finances, and staff acco
 | Chat privacy | Realtime + RLS: internal notes never reach students; staff names exposed to students only via `order_participants()` | DB tests |
 | Webhooks | `/api/payments/webhook/[provider]`: raw-body HMAC (constant time), size limit, inbox dedupe `(provider, event_id)`, invalid signatures recorded but never acted on | unit + E2E |
 | Sandbox gateway | Enabled only with `PAYMENTS_MODE=test` + secret and never when `NODE_ENV=production`; payments flagged `provider=sandbox` | unit + E2E (404 in prod build) |
+| Scholarly data integrity | Results only from provider responses (no synthesis); saved references re-verified by DOI server-side; `verified` settable only by the service role; titles/abstracts reduced to plain text; citations rendered as text, never HTML | unit (real fixtures) + live + DB |
+| Outbound API hygiene | Fixed provider hosts (environment allowlist), timeouts, per-provider throttling, per-user + daily quotas, contact email from config only (never a user's) | unit + DB |
 | Spreadsheet injection | CSV/XLSX exports prefix cells starting with `= + - @` | unit |
 | Import safety | Size/row limits, server re-parses on commit (preview never trusted), per-entity permission, single atomic insert | unit |
 

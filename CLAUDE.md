@@ -21,6 +21,10 @@ Read `docs/ARCHITECTURE.md`, `docs/DATABASE.md` and `docs/SECURITY.md` before ch
 - Order status rules: SQL `order_status_transition_allowed` **and** `src/lib/domain/order-status.ts`.
 - After schema changes: new migration file (never edit applied ones), `npm run db:types`, update `docs/DATABASE.md`.
 
+## Scholarly data
+- Never synthesise bibliographic data. Adapters parse provider responses only; add parser tests against real captured fixtures in `tests/fixtures/scholarly/`.
+- `npm run test:live` hits the real APIs. In sandboxes whose egress goes through an HTTPS proxy, Node's fetch needs `NODE_USE_ENV_PROXY=1`.
+
 ## Definition of done (every phase)
 ```bash
 npm run lint && npm run typecheck && npm test && npm run test:db && npm run build && npm run test:e2e

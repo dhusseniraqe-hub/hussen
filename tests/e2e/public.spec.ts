@@ -79,6 +79,12 @@ test.describe("security", () => {
     "/portal/invoices",
     "/portal/notifications",
     "/portal/help",
+    "/portal/research",
+    "/portal/references",
+    "/portal/workspace",
+    "/admin/research",
+    "/admin/library",
+    "/admin/library/new",
     "/auth/mfa",
   ]) {
     test(`anonymous access to ${path} redirects to login`, async ({ page }) => {
@@ -106,6 +112,11 @@ test.describe("security", () => {
       headers: { "x-bahith-signature": "deadbeef" },
     });
     expect(sandbox.status()).toBe(404);
+  });
+
+  test("reference export requires a session", async ({ request }) => {
+    const res = await request.get("/api/references/export?format=bibtex", { maxRedirects: 0 });
+    expect(res.status()).toBe(403);
   });
 
   test("anonymous portal file downloads redirect to login", async ({ request }) => {

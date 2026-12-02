@@ -8,8 +8,8 @@
 | **Phase 2** | Customers, Orders, Services, Employees, Tasks (CRUD كامل) | ✅ منفّذة |
 | **Phase 3** | Invoices, Payments, Expenses, Documents, Reports, Calendar, Data Migration | ✅ منفّذة |
 | **Phase 4** | Student Portal, Service Requests, Quotations, Order Tracking, Chat (Realtime), Payment gateways (test mode) | ✅ منفّذة |
-| Phase 5 | Academic Search (OpenAlex/Crossref/S2/Unpaywall/PubMed), Reference Management, CSL | ⏳ التالية |
-| Phase 6 | AI Tools, RAG (pgvector), Subscriptions & usage limits | ⏳ |
+| **Phase 5** | Academic Search (OpenAlex/Crossref/S2/Unpaywall/PubMed), Reference Management, CSL | ✅ منفّذة |
+| Phase 6 | AI Tools, RAG (pgvector), Subscriptions & usage limits | ⏳ التالية |
 | Phase 7 | Security review, E2E coverage, performance, Vercel deployment (بموافقة المالك) | ⏳ |
 
 ## Phase 1 — ما تم تسليمه
@@ -88,9 +88,25 @@
 - **زين كاش / كي كارد / Vee Pay:** لم تُربط فعليًا — تحتاج حسابات تاجر ووثائق API الرسمية وموافقة المالك. الواجهة `PaymentProvider` وWebhook والتحقق من التوقيع جاهزة لاستقبال المحولات الحقيقية.
 - **Realtime:** يعمل عبر Supabase Realtime؛ لم يُختبر هنا لعدم توفر خادم Supabase.
 
-## Phase 5 — الخطة
-1. محولات البحث: OpenAlex، Crossref، Semantic Scholar، Unpaywall، PubMed — مع Cache وRate limit ومعالجة أخطاء، بدون اختلاق أي بيانات.
-2. صفحة البحث (كلمات، عنوان، مؤلف، DOI، سنة، تخصص، وصول مفتوح) مع إزالة التكرار وPagination.
-3. مساحة البحث الشخصية والمراجع المحفوظة (CSL-JSON).
-4. توليد الاستشهادات (APA 7، MLA، Harvard، Chicago، IEEE، Vancouver) وتصدير BibTeX/RIS/CSV.
-5. المكتبة البحثية في لوحة الإدارة (داخلي/عام).
+## Phase 5 — ما تم تسليمه
+
+- [x] **محولات البحث** (`src/lib/scholarly`): OpenAlex، Crossref، Semantic Scholar، PubMed (E-utilities)، Unpaywall — كل محول يبني الاستعلام ويحلل الاستجابة بدوال نقية مختبرة على **استجابات حقيقية** محفوظة.
+- [x] **البحث الموحّد:** استعلام متوازٍ، تحمّل فشل أي مصدر (يُعرض للمستخدم)، **إزالة التكرار** (DOI ثم العنوان + السنة)، دمج يعطي الأولوية لبيانات الناشر (Crossref)، روابط الوصول المفتوح القانونية من Unpaywall، Pagination.
+- [x] **الفلاتر:** كلمات/عنوان/مؤلف/DOI، سنة من–إلى، نوع الدراسة، التخصص، وصول مفتوح، اختيار المصادر.
+- [x] **Caching:** ذاكرة لكل نسخة + Next.js data cache (24 ساعة). **Rate limiting:** حد لكل مستخدم في الدقيقة، تباعد مهذّب لكل مزوّد، وإعادة محاولة واحدة عند 429/5xx. **حصة يومية** حسب الخطة (`record_search`)، وغير محدودة للموظفين.
+- [x] **المراجع الموثّقة:** عند الحفظ يُعاد جلب البيانات بالـ DOI من Crossref/OpenAlex على الخادم ويُخزّن كـ «موثّق» عبر دالة لا يستدعيها إلا الخادم؛ أي تعديل يدوي يُسقط التوثيق. المراجع بلا DOI تُعلَّم «غير موثّقة».
+- [x] **CSL:** APA 7، MLA (8th)، Harvard، Chicago (author-date)، IEEE، Vancouver عبر citeproc (citation-js) مع أنماط CSL رسمية؛ استشهاد داخل النص؛ تصدير BibTeX وRIS (Zotero/Mendeley) وCSV.
+- [x] **بوابة الطالب:** البحث العلمي، المراجع المحفوظة (نمط، نسخ، نقل لمشروع، حذف، تصدير)، مساحة البحث (مشاريع).
+- [x] **الإدارة:** المكتبة البحثية (داخلي/عام) مع جلب البيانات بالـ DOI، إضافة نتيجة بحث إلى المكتبة، صفحة البحث الأكاديمي للموظفين.
+- [x] اختبارات: قاعدة بيانات 81، وحدات 95 (منها 23 للمحولات والاستشهاد)، E2E 100، و**5 اختبارات حية** على الواجهات الحقيقية (`npm run test:live`).
+
+### ملاحظات صريحة
+- **Semantic Scholar** بدون مفتاح يعيد غالبًا 429 (حد مشترك)؛ يُعرض ذلك كتنبيه وتستمر بقية المصادر. ضع `SEMANTIC_SCHOLAR_API_KEY` لنتائج ثابتة.
+- **Unpaywall** يحتاج `UNPAYWALL_EMAIL` (بريد المكتب) لتفعيله.
+- نمط **MLA** المتوفر هو الإصدار الثامن من مستودع CSL الرسمي.
+
+## Phase 6 — الخطة
+1. طبقة `AIProvider` (Claude أولًا) مع تتبع الاستخدام والتكلفة في `ai_usage` وحدود حسب الخطة.
+2. استخراج نص PDF/DOCX، التقطيع، Embeddings في pgvector، و**Chat with PDF** مع الاستشهاد بأرقام الصفحات (موافقة صريحة قبل إرسال الملفات).
+3. الأدوات: تلخيص، أسئلة البحث، الفجوات البحثية، الترجمة الأكاديمية، التدقيق، الكلمات المفتاحية، تنظيم مراجعة الأدبيات، المنهجية، التحقق من المراجع، مخطط البحث — مع حواجز ضد اختلاق المراجع.
+4. الاشتراكات: صفحة الخطط، الاشتراك والدفع، إدارة الخطط من لوحة الإدارة.

@@ -1117,6 +1117,31 @@ export type Database = {
         };
         Relationships: [];
       };
+      research_search_log: {
+        Row: {
+          id: number;
+          office_id: string;
+          profile_id: string;
+          query_hash: string;
+          providers: string[];
+          created_at: string;
+        };
+        Insert: {
+          office_id: string;
+          profile_id: string;
+          query_hash: string;
+          providers?: string[];
+          created_at?: string;
+        };
+        Update: {
+          office_id?: string;
+          profile_id?: string;
+          query_hash?: string;
+          providers?: string[];
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       research_sources: {
         Row: {
           id: string;
@@ -1271,6 +1296,9 @@ export type Database = {
           tags: string[];
           created_at: string;
           updated_at: string;
+          verified: boolean;
+          source_providers: string[];
+          office_id: string | null;
         };
         Insert: {
           id?: string;
@@ -1284,6 +1312,9 @@ export type Database = {
           tags?: string[];
           created_at?: string;
           updated_at?: string;
+          verified?: boolean;
+          source_providers?: string[];
+          office_id?: string | null;
         };
         Update: {
           id?: string;
@@ -1297,6 +1328,9 @@ export type Database = {
           tags?: string[];
           created_at?: string;
           updated_at?: string;
+          verified?: boolean;
+          source_providers?: string[];
+          office_id?: string | null;
         };
         Relationships: [];
       };
@@ -1675,9 +1709,12 @@ export type Database = {
       portal_submit_payment: { Args: { p_order_id: string; p_amount: number; p_method: Database["public"]["Enums"]["payment_method"]; p_reference: string; p_document_id: string; p_idempotency_key: string }; Returns: string };
       portal_submit_request: { Args: { p_service_id: string; p_title: string; p_details: string; p_academic_level?: Database["public"]["Enums"]["academic_level"]; p_pages?: number; p_language?: string; p_due_date?: unknown; p_urgent?: boolean }; Returns: string };
       quote_service_price: { Args: { p_service_id: string; p_level?: Database["public"]["Enums"]["academic_level"]; p_units?: number; p_urgent?: boolean }; Returns: { pricing_unit: string; unit_price: number; units: number; min_price: number; urgent_multiplier: number; total: number }[] };
+      record_search: { Args: { p_query_hash: string; p_providers: unknown }; Returns: Json };
       report_finance: { Args: { p_from: unknown; p_to: unknown }; Returns: Json };
       report_operations: { Args: { p_from: unknown; p_to: unknown }; Returns: Json };
       revoke_role: { Args: { p_user_id: string; p_role_code: string }; Returns: undefined };
+      save_verified_reference: { Args: { p_owner: string; p_csl: unknown; p_doi: string; p_title: string; p_providers: unknown; p_project_id?: string }; Returns: string };
+      search_quota: { Args: Record<PropertyKey, never>; Returns: Json };
       send_quotation: { Args: { p_quotation_id: string }; Returns: undefined };
       set_user_active: { Args: { p_user_id: string; p_active: boolean }; Returns: undefined };
       staff_workload: { Args: { p_days?: number }; Returns: { profile_id: string; full_name: string; open_orders: number; overdue_orders: number; completed_orders: number; on_time_rate: number; open_tasks: number; done_tasks: number; avg_rating: number }[] };

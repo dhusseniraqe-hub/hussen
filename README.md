@@ -2,7 +2,7 @@
 
 منصة سحابية لإدارة مكتب الخدمات الطلابية والأكاديمية وخدمات البحث العلمي — لوحة إدارة خاصة + بوابة طلاب، على قاعدة بيانات واحدة محمية بـ RLS.
 
-**Status:** Phases 1–4 of 7 complete (foundation, schema + RLS, auth, RBAC, MFA, admin shell; customers, orders, services & pricing, employees, tasks; invoices, payments, expenses, documents, calendar, reports, data import; student portal with requests, quotations, tracking, realtime chat, receipt payments, notifications). See [docs/ROADMAP.md](docs/ROADMAP.md).
+**Status:** Phases 1–5 of 7 complete (foundation, schema + RLS, auth, RBAC, MFA, admin shell; customers, orders, services & pricing, employees, tasks; invoices, payments, expenses, documents, calendar, reports, data import; student portal with requests, quotations, tracking, realtime chat, receipt payments, notifications; academic search, verified references, CSL citations). See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 | | |
 |---|---|
@@ -56,10 +56,11 @@ Sign in again → `/admin`. In development the seed disables mandatory MFA; turn
 | `npm run test:e2e` | Playwright against a production build (public pages, i18n, route protection, headers, forms) |
 | `npm run build` | Production build |
 | `npm run check` | lint + typecheck + unit + db + build |
+| `npm run test:live` | Live tests against the real scholarly APIs (network required) |
 | `npm run db:types` | Regenerate `src/types/database.ts` from the migrations |
 | `npm run bootstrap:admin -- <email>` | Grant Super Admin to an existing user (service role, trusted machine only) |
 
-## What works (Phases 1–4)
+## What works (Phases 1–5)
 
 - Registration (student / researcher), email confirmation, login, logout, password reset.
 - TOTP MFA enrollment & verification; staff data access requires AAL2 **at the database level**.
@@ -75,6 +76,7 @@ Sign in again → `/admin`. In development the seed disables mandatory MFA; turn
 - **Calendar** (events + order deadlines + task due dates), **Reports** (finance, operations, customer statement; Excel/CSV/print), **Data import** (customers, orders, sources from XLSX/CSV with preview and dedupe).
 - **Student portal:** service catalog + smart price estimate, request form, quotations (accept/decline), order tracking stepper, file upload/download, realtime chat, transfer-receipt payments, revision requests, invoices, notifications, help center.
 - **Notifications** (bell + page, live via Realtime) for both staff and students; **sandbox payment gateway** in development (`PAYMENTS_MODE=test`).
+- **Academic search:** OpenAlex, Crossref, Semantic Scholar, PubMed (+ Unpaywall OA links) with filters, dedupe, caching, quotas; **verified saved references**; APA 7 / MLA / Harvard / Chicago / IEEE / Vancouver; BibTeX / RIS / CSV export; research workspace; office research library.
 - Public landing with live service catalog & plans.
 - Modules from later phases appear in the sidebar **disabled with their phase badge** — no fake buttons.
 
@@ -84,7 +86,7 @@ The automated suite runs against real PostgreSQL (RLS, triggers, payments, Phase
 production build, but the app has not yet run against a live Supabase stack (Auth + PostgREST): the
 sign-in → MFA → admin journey and the Phase 2 screens' server actions are verified only through the
 database tests, type checks and visual previews. Run `npx supabase start` locally and click through
-once before Phase 5. Document uploads also need the Storage API, and malware scanning needs a real clamd (`MALWARE_SCANNER=clamav`).
+once before Phase 6. Document uploads also need the Storage API, and malware scanning needs a real clamd (`MALWARE_SCANNER=clamav`).
 
 ## Deployment
 

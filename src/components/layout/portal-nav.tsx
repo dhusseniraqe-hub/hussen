@@ -10,6 +10,9 @@ const ITEMS = [
   { key: "services", href: "/portal/services" },
   { key: "orders", href: "/portal/orders" },
   { key: "invoices", href: "/portal/invoices" },
+  { key: "research", href: "/portal/research" },
+  { key: "references", href: "/portal/references" },
+  { key: "workspace", href: "/portal/workspace" },
   { key: "help", href: "/portal/help" },
 ] as const;
 

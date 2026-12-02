@@ -105,6 +105,8 @@ erDiagram
 | Only portal accounts (same office) can be linked to a customer | `customers_check_profile_link` |
 | Orders/tasks can only be assigned to active staff of the office | `ensure_staff_assignee` |
 | Status-change notes recorded in history | `change_order_status()` + `orders_log_status` |
+| Only the server can mark a reference verified; editing CSL drops the flag | `saved_references_defaults` + service-role RPC |
+| Daily search quota from the active plan (staff unlimited), counted atomically | `record_search()` |
 | Portal actions only on the student's own orders (ownership via `my_customer_ids()`) | definer RPCs `portal_*` |
 | Quotation acceptance sets price/deposit and status atomically; expired/answered quotations rejected | `portal_respond_quotation` |
 | Portal payments ≤ remaining − pending; receipt numbers unique per method | `portal_submit_payment` + unique index |
@@ -159,6 +161,7 @@ Storage (`documents` bucket, private): `{office}/office/...` staff by permission
 | `0800_audit` | audit_logs + triggers |
 | `0900_rls` | grants, RLS enablement, all policies |
 | `1000_storage_realtime_rpc` | buckets + storage policies, realtime publication, read-model RPCs |
+| `20261206000100_phase5_research` | `saved_references.verified/source_providers/office_id` + verification guard, `save_verified_reference` (service role only), `research_search_log` + `record_search`/`search_quota` (plan-based daily quota) |
 | `20261205000100_phase4_portal` | `orders.estimated_price`; trusted-op flag for definer functions; notification helpers + triggers (status, messages, payments); portal document guard; `portal_submit_request`, `send_quotation`, `portal_respond_quotation`, `portal_request_revision`, `portal_submit_payment`, `mark_order_messages_read`, `mark_all_notifications_read`, `order_participants`; notifications read-only guard |
 | `20261204000100_phase3_finance_documents` | invoice-from-order + one active invoice per order, invoice/order payment linkage, no voiding paid invoices, `generate_salaries`, document-version guard + `add_document_version`, `calendar_feed`, `report_finance`, `report_operations`, `customer_statement` |
 | `20261203000100_phase2_operations` | customer archive/identity guards, portal-link check, staff-assignee check, `change_order_status`, `sync_order_price_from_items`, `quote_service_price`, `staff_workload`, `assignable_staff` |

@@ -17,6 +17,7 @@ import {
   Users,
   Wallet,
   BarChart3,
+  Search,
 } from "lucide-react";
 import type { Permission } from "@/lib/auth/permissions";
 import type { Dictionary } from "@/lib/i18n";
@@ -70,7 +71,8 @@ export const ADMIN_NAV: NavGroup[] = [
     key: "knowledge",
     items: [
       { key: "documents", href: "/admin/documents", icon: FolderOpen, anyOf: ["documents.read"] },
-      { key: "library", href: "/admin/library", icon: BookOpen, anyOf: ["library.read"], phase: 5 },
+      { key: "library", href: "/admin/library", icon: BookOpen, anyOf: ["library.read"] },
+      { key: "research", href: "/admin/research", icon: Search, anyOf: ["library.read"] },
       { key: "import", href: "/admin/import", icon: FileSpreadsheet, anyOf: ["import.run"] },
     ],
   },
