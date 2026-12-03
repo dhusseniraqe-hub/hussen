@@ -18,6 +18,7 @@
    npx supabase link --project-ref <project-ref>
    npx supabase db push            # forward-only migrations in supabase/migrations
    ```
+   **Without the CLI:** open `supabase/schema-bundle.sql` on GitHub → *Copy raw file* → Supabase **SQL Editor** → paste → **Run** (new, empty project only; regenerate with `scripts/bundle-schema.sh`).
    Do **not** run `supabase/seed.sql` in production: it holds demo data and sets `security.admin_mfa_required = false`.
    Check the setting is `true` afterwards: `select value from public.settings where key = 'security.admin_mfa_required';`
 3. **Auth** (Dashboard → Authentication):
