@@ -7,7 +7,9 @@ describe("supabase/schema-bundle.sql", () => {
     const dir = join(process.cwd(), "supabase/migrations");
     const bundle = readFileSync(join(process.cwd(), "supabase/schema-bundle.sql"), "utf8");
     let at = 0;
-    for (const f of readdirSync(dir).filter((n) => n.endsWith(".sql")).sort()) {
+    for (const f of readdirSync(dir)
+      .filter((n) => n.endsWith(".sql"))
+      .sort()) {
       const body = readFileSync(join(dir, f), "utf8");
       const i = bundle.indexOf(`-- ==== ${f} ====\n${body}`, at);
       expect(i, f).toBeGreaterThanOrEqual(at);
