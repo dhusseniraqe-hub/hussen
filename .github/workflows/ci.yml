@@ -1,0 +1,97 @@
+# Definition of done for every change: static checks, unit + database tests, a
+# production build and the browser E2E suites. No secrets are needed: the database
+# suites run against throwaway local Postgres / Supabase with local demo keys.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  # Placeholders (not secrets) so builds/unit tests have a valid public config.
+  # The stack job overrides them with the local Supabase demo keys.
+  NEXT_PUBLIC_APP_URL: http://127.0.0.1:3100
+  NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key-not-a-secret
+
+jobs:
+  checks:
+    name: Lint, types, unit tests, audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+      - run: npm test
+      # Fails on known high/critical vulnerabilities in production dependencies.
+      - run: npm audit --omit=dev --audit-level=high
+
+  database:
+    name: Database tests (RLS, functions, migrations)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: bahith_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL_TEST: postgresql://postgres:postgres@127.0.0.1:5432/bahith_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: sudo apt-get install -y --no-install-recommends postgresql-client
+      - run: npm ci
+      - run: npm run test:db
+
+  e2e:
+    name: Build + public E2E (desktop & mobile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env: { CI: "1" }
+
+  stack:
+    name: Full-stack E2E (real local Supabase)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: supabase/setup-cli@v1
+        # Pinned: "latest" needs a GitHub API lookup that can hit rate limits. Same version as local runs.
+        with: { version: 2.122.1 }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # Local demo keys only; Studio and other UI services are not needed.
+      - run: supabase start -x studio,edge-runtime,logflare,vector,supavisor,imgproxy,postgres-meta
+      - run: npm run test:stack
+        env: { CI: "1" }
+      - if: always()
+        run: supabase stop --no-backup

@@ -1,69 +1,183 @@
-import Image from "next/image";
+import { BadgeCheck, BookOpenCheck, LockKeyhole, Radar } from "lucide-react";
+import Link from "next/link";
+import { Logo } from "@/components/brand/logo";
+import { LocaleSwitcher } from "@/components/layout/locale-switcher";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { getSession, homeFor } from "@/lib/auth/session";
+import { fmt, formatMoney, formatNumber } from "@/lib/i18n/format";
+import { getI18n } from "@/lib/i18n/server";
+import { createClient } from "@/lib/supabase/server";
 
-export default function Home() {
+const FEATURE_ICONS = [Radar, BookOpenCheck, LockKeyhole, BadgeCheck];
+
+async function loadCatalog() {
+  try {
+    const supabase = await createClient();
+    // Public page: never let a slow/unavailable backend block rendering (postgrest-js retries GETs).
+    const signal = AbortSignal.timeout(2500);
+    const [services, plans] = await Promise.all([
+      supabase
+        .from("services")
+        .select("id, name_ar, name_en, description_ar, description_en, base_price, pricing_unit")
+        .eq("is_public", true)
+        .eq("is_active", true)
+        .order("sort_order")
+        .limit(8)
+        .abortSignal(signal),
+      supabase
+        .from("subscription_plans")
+        .select("id, code, name_ar, name_en, price_monthly, ai_requests_monthly")
+        .eq("is_active", true)
+        .order("sort_order")
+        .abortSignal(signal),
+    ]);
+    return { services: services.data ?? [], plans: plans.data ?? [] };
+  } catch {
+    return { services: [], plans: [] };
+  }
+}
+
+export default async function LandingPage() {
+  const { t, locale } = await getI18n();
+  const [session, catalog] = await Promise.all([getSession(), loadCatalog()]);
+  const pick = (ar: string, en: string | null) => (locale === "en" && en ? en : ar);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="flex min-h-dvh flex-col">
+      <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
+          <Logo name={t.common.appName} />
+          <div className="ms-auto flex items-center gap-1">
+            <LocaleSwitcher />
+            <ThemeToggle />
+            {session ? (
+              <Button asChild>
+                <Link href={homeFor(session)}>{t.landing.ctaDashboard}</Link>
+              </Button>
+            ) : (
+              <Button asChild variant="ghost">
+                <Link href="/login">{t.landing.ctaLogin}</Link>
+              </Button>
+            )}
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+      </header>
+
+      <main id="main" className="flex-1">
+        <section className="bg-primary text-primary-foreground dark:bg-sidebar">
+          <div className="mx-auto grid max-w-6xl gap-6 px-4 py-20 sm:py-28">
+            <Badge className="bg-accent text-accent-foreground">{t.landing.heroBadge}</Badge>
+            <h1 className="max-w-3xl text-4xl leading-tight font-bold text-white sm:text-5xl">{t.landing.heroTitle}</h1>
+            <p className="max-w-2xl text-lg text-slate-300">{t.landing.heroSubtitle}</p>
+            <div className="flex flex-wrap gap-3">
+              {session ? (
+                <Button asChild size="lg" variant="secondary">
+                  <Link href={homeFor(session)}>{t.landing.ctaDashboard}</Link>
+                </Button>
+              ) : (
+                <>
+                  <Button asChild size="lg" variant="secondary">
+                    <Link href="/register">{t.landing.ctaStart}</Link>
+                  </Button>
+                  <Button
+                    asChild
+                    size="lg"
+                    variant="outline"
+                    className="border-slate-600 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                  >
+                    <Link href="/login">{t.landing.ctaLogin}</Link>
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-4 py-16" aria-labelledby="features-title">
+          <h2 id="features-title" className="mb-8 text-2xl font-bold">
+            {t.landing.featuresTitle}
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {t.landing.features.map((f, i) => {
+              const Icon = FEATURE_ICONS[i] ?? BadgeCheck;
+              return (
+                <Card key={f.title}>
+                  <CardHeader>
+                    <Icon className="mb-2 size-6 text-secondary" aria-hidden />
+                    <CardTitle>{f.title}</CardTitle>
+                    <CardDescription>{f.body}</CardDescription>
+                  </CardHeader>
+                </Card>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="border-y bg-card" aria-labelledby="services-title">
+          <div className="mx-auto max-w-6xl px-4 py-16">
+            <h2 id="services-title" className="mb-8 text-2xl font-bold">
+              {t.landing.servicesTitle}
+            </h2>
+            {catalog.services.length === 0 ? (
+              <p className="text-muted-foreground">{t.landing.servicesEmpty}</p>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {catalog.services.map((s) => (
+                  <Card key={s.id} className="gap-3">
+                    <CardHeader>
+                      <CardTitle className="text-base">{pick(s.name_ar, s.name_en)}</CardTitle>
+                      <CardDescription className="line-clamp-3">
+                        {pick(s.description_ar ?? "", s.description_en)}
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="mt-auto text-sm">
+                      <span className="text-muted-foreground">{t.landing.startingFrom} </span>
+                      <span className="font-semibold">{formatMoney(s.base_price, locale)}</span>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {catalog.plans.length > 0 && (
+          <section className="mx-auto max-w-6xl px-4 py-16" aria-labelledby="plans-title">
+            <h2 id="plans-title" className="mb-8 text-2xl font-bold">
+              {t.landing.plansTitle}
+            </h2>
+            <div className="grid gap-4 md:grid-cols-3">
+              {catalog.plans.map((p) => (
+                <Card key={p.id} className={p.code === "researcher" ? "border-secondary shadow-md" : ""}>
+                  <CardHeader>
+                    <CardTitle>{pick(p.name_ar, p.name_en)}</CardTitle>
+                    <p className="text-2xl font-bold">
+                      {Number(p.price_monthly) === 0 ? (
+                        t.landing.free
+                      ) : (
+                        <>
+                          {formatMoney(p.price_monthly, locale)}{" "}
+                          <span className="text-sm font-normal text-muted-foreground">{t.landing.perMonth}</span>
+                        </>
+                      )}
+                    </p>
+                  </CardHeader>
+                  <CardContent className="text-sm text-muted-foreground">
+                    {fmt(t.landing.aiRequests, { n: formatNumber(p.ai_requests_monthly, locale) })}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
+
+      <footer className="border-t py-8 text-center text-sm text-muted-foreground">
+        © {new Date().getFullYear()} {t.common.appFullName} — {t.landing.footer}
+      </footer>
     </div>
   );
 }
