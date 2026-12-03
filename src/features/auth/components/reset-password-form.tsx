@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { inputResolver } from "@/lib/forms/resolver";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
@@ -20,7 +20,7 @@ export function ResetPasswordForm() {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<ResetPasswordInput>({
-    resolver: zodResolver(resetPasswordSchema),
+    resolver: inputResolver(resetPasswordSchema),
     defaultValues: { password: "", confirmPassword: "" },
   });
   const { errors } = form.formState;

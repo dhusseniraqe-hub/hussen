@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { inputResolver } from "@/lib/forms/resolver";
 import { Download, Trash2 } from "lucide-react";
 import { useTransition } from "react";
 import { useForm } from "react-hook-form";
@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/lib/i18n/client";
-import { librarySourceSchema, type LibrarySourceInput, type LibrarySourceOutput } from "@/lib/validation/research";
+import { librarySourceSchema, type LibrarySourceInput } from "@/lib/validation/research";
 import { Constants } from "@/types/database";
 import { deleteLibrarySourceAction, lookupDoiAction, saveLibrarySourceAction } from "../actions";
 
@@ -30,8 +30,8 @@ export function LibraryForm({
 }) {
   const { t } = useI18n();
   const opsError = useOpsError();
-  const form = useForm<LibrarySourceInput, unknown, LibrarySourceOutput>({
-    resolver: zodResolver(librarySourceSchema),
+  const form = useForm<LibrarySourceInput>({
+    resolver: inputResolver(librarySourceSchema),
     defaultValues: initial ?? {
       title: "",
       authors: "",

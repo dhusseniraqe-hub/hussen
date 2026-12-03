@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { inputResolver } from "@/lib/forms/resolver";
 import { Info } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -17,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { quotePriceAction } from "@/features/services/actions";
 import { useI18n } from "@/lib/i18n/client";
 import { formatMoney } from "@/lib/i18n/format";
-import { serviceRequestSchema, type ServiceRequestInput, type ServiceRequestOutput } from "@/lib/validation/portal";
+import { serviceRequestSchema, type ServiceRequestInput } from "@/lib/validation/portal";
 import { Constants } from "@/types/database";
 import { submitRequestAction } from "../actions";
 import type { PortalService } from "../queries";
@@ -32,8 +32,8 @@ export function RequestForm({
   defaultLevel: string;
 }) {
   const { t, locale } = useI18n();
-  const form = useForm<ServiceRequestInput, unknown, ServiceRequestOutput>({
-    resolver: zodResolver(serviceRequestSchema),
+  const form = useForm<ServiceRequestInput>({
+    resolver: inputResolver(serviceRequestSchema),
     defaultValues: {
       serviceId: initialServiceId,
       title: "",

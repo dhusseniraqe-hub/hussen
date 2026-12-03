@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { inputResolver } from "@/lib/forms/resolver";
 import { useForm } from "react-hook-form";
 import { Field } from "@/components/forms/field";
 import { FormError } from "@/components/forms/form-error";
@@ -13,7 +13,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useI18n } from "@/lib/i18n/client";
 import { formatDate, formatMoney } from "@/lib/i18n/format";
-import { servicePriceSchema, type ServicePriceInput, type ServicePriceOutput } from "@/lib/validation/operations";
+import { servicePriceSchema, type ServicePriceInput } from "@/lib/validation/operations";
 import { Constants, type Tables } from "@/types/database";
 import { addPriceRuleAction, setPriceRuleActiveAction } from "../actions";
 
@@ -27,8 +27,8 @@ export function PriceRules({
   canManage: boolean;
 }) {
   const { t, locale } = useI18n();
-  const form = useForm<ServicePriceInput, unknown, ServicePriceOutput>({
-    resolver: zodResolver(servicePriceSchema),
+  const form = useForm<ServicePriceInput>({
+    resolver: inputResolver(servicePriceSchema),
     defaultValues: {
       serviceId,
       academicLevel: "",

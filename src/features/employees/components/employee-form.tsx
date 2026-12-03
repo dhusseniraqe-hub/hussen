@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { inputResolver } from "@/lib/forms/resolver";
 import { Controller, useForm } from "react-hook-form";
 import { Field } from "@/components/forms/field";
 import { FormError } from "@/components/forms/form-error";
@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { StaffOption } from "@/features/orders/queries";
 import { useI18n } from "@/lib/i18n/client";
-import { employeeSchema, type EmployeeInput, type EmployeeOutput } from "@/lib/validation/operations";
+import { employeeSchema, type EmployeeInput } from "@/lib/validation/operations";
 import { saveEmployeeAction } from "../actions";
 
 export function EmployeeForm({
@@ -28,8 +28,8 @@ export function EmployeeForm({
   readOnly?: boolean;
 }) {
   const { t } = useI18n();
-  const form = useForm<EmployeeInput, unknown, EmployeeOutput>({
-    resolver: zodResolver(employeeSchema),
+  const form = useForm<EmployeeInput>({
+    resolver: inputResolver(employeeSchema),
     defaultValues: {
       fullName: "",
       jobTitle: "",

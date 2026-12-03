@@ -17,7 +17,8 @@
     "format": "prettier --write .",
     "check": "npm run lint && npm run typecheck && npm test && npm run test:db && npm run build",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"tests/**/*.ts\"",
-    "test:live": "vitest run --config vitest.live.config.mts"
+    "test:live": "vitest run --config vitest.live.config.mts",
+    "test:stack": "playwright test -c playwright.stack.config.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

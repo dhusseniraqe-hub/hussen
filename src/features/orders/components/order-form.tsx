@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { inputResolver } from "@/lib/forms/resolver";
 import { Calculator } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -19,7 +19,7 @@ import { quotePriceAction } from "@/features/services/actions";
 import type { ServiceOption } from "@/features/services/queries";
 import { useI18n } from "@/lib/i18n/client";
 import { formatMoney } from "@/lib/i18n/format";
-import { orderSchema, type OrderInput, type OrderOutput } from "@/lib/validation/operations";
+import { orderSchema, type OrderInput } from "@/lib/validation/operations";
 import { Constants } from "@/types/database";
 import { saveOrderAction } from "../actions";
 import type { StaffOption } from "../queries";
@@ -43,8 +43,8 @@ export function OrderForm({
 }) {
   const { t, locale } = useI18n();
   const opsError = useOpsError();
-  const form = useForm<OrderInput, unknown, OrderOutput>({
-    resolver: zodResolver(orderSchema),
+  const form = useForm<OrderInput>({
+    resolver: inputResolver(orderSchema),
     defaultValues: initial,
   });
   const { pending, error, run } = useActionForm(form);

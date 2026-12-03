@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { inputResolver } from "@/lib/forms/resolver";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -15,7 +15,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import type { StaffOption } from "@/features/orders/queries";
 import { useI18n } from "@/lib/i18n/client";
-import { taskSchema, type TaskInput, type TaskOutput } from "@/lib/validation/operations";
+import { taskSchema, type TaskInput } from "@/lib/validation/operations";
 import { Constants } from "@/types/database";
 import { createTaskAction } from "../actions";
 import type { OrderOption } from "../queries";
@@ -42,7 +42,7 @@ export function TaskFormDialog({
     dueAt: "",
     priority: "normal",
   };
-  const form = useForm<TaskInput, unknown, TaskOutput>({ resolver: zodResolver(taskSchema), defaultValues: defaults });
+  const form = useForm<TaskInput>({ resolver: inputResolver(taskSchema), defaultValues: defaults });
   const { pending, error, run } = useActionForm(form);
   const { errors } = form.formState;
 

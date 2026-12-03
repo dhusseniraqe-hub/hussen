@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { inputResolver } from "@/lib/forms/resolver";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -24,7 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/lib/i18n/client";
 import { todayInBaghdad } from "@/lib/i18n/dates";
 import { formatMoney } from "@/lib/i18n/format";
-import { MANUAL_METHODS, paymentSchema, type PaymentInput, type PaymentOutput } from "@/lib/validation/finance";
+import { MANUAL_METHODS, paymentSchema, type PaymentInput } from "@/lib/validation/finance";
 import { Constants } from "@/types/database";
 import { recordPaymentAction } from "../actions";
 
@@ -54,8 +54,8 @@ export function RecordPaymentDialog({
     confirmNow: canConfirm,
     idempotencyKey: newKey(),
   });
-  const form = useForm<PaymentInput, unknown, PaymentOutput>({
-    resolver: zodResolver(paymentSchema),
+  const form = useForm<PaymentInput>({
+    resolver: inputResolver(paymentSchema),
     defaultValues: defaults(),
   });
   const { pending, error, run } = useActionForm(form);

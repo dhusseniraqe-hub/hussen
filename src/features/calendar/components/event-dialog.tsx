@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { inputResolver } from "@/lib/forms/resolver";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -17,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { StaffOption } from "@/features/orders/queries";
 import type { OrderOption } from "@/features/tasks/queries";
 import { useI18n } from "@/lib/i18n/client";
-import { calendarEventSchema, type CalendarEventInput, type CalendarEventOutput } from "@/lib/validation/finance";
+import { calendarEventSchema, type CalendarEventInput } from "@/lib/validation/finance";
 import { Constants } from "@/types/database";
 import { createEventAction } from "../actions";
 
@@ -34,8 +34,8 @@ export function EventDialog({ day, staff, orders }: { day: string; staff: StaffO
     orderId: "",
     assignedTo: "",
   };
-  const form = useForm<CalendarEventInput, unknown, CalendarEventOutput>({
-    resolver: zodResolver(calendarEventSchema),
+  const form = useForm<CalendarEventInput>({
+    resolver: inputResolver(calendarEventSchema),
     defaultValues: defaults,
   });
   const allDay = useWatch({ control: form.control, name: "allDay" });

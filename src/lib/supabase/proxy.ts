@@ -10,8 +10,14 @@ const GUEST_ONLY = ["/login", "/register", "/forgot-password"];
  * coarse "signed in?" redirect. Fine-grained authorization (roles, permissions,
  * MFA) happens in server layouts/actions and in Postgres RLS.
  */
-export async function updateSession(request: NextRequest) {
-  let response = NextResponse.next({ request });
+export async function updateSession(request: NextRequest, requestHeaders: Headers = request.headers) {
+  const forward = () => {
+    // Cookies refreshed below are written to `request.cookies`; copy them into the forwarded headers.
+    const headers = new Headers(requestHeaders);
+    headers.set("cookie", request.cookies.toString());
+    return NextResponse.next({ request: { headers } });
+  };
+  let response = forward();
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -28,7 +34,7 @@ export async function updateSession(request: NextRequest) {
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
+          response = forward();
           cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
         },
       },

@@ -123,6 +123,7 @@ const en: Dictionary = {
     },
   },
   validation: {
+    invalid: "Invalid value",
     required: "This field is required",
     email: "Enter a valid email address",
     passwordMin: "Password must be at least 8 characters",

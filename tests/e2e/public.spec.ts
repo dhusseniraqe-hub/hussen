@@ -53,6 +53,30 @@ test.describe("security", () => {
     expect(h["x-powered-by"]).toBeUndefined();
   });
 
+  test("CSP uses a fresh nonce per request and no inline scripts run without it", async ({ page, request }) => {
+    const a = (await request.get("/login")).headers()["content-security-policy"] ?? "";
+    const b = (await request.get("/login")).headers()["content-security-policy"] ?? "";
+    const nonceOf = (csp: string) => /'nonce-([^']+)'/.exec(csp)?.[1];
+    expect(nonceOf(a)).toBeTruthy();
+    expect(nonceOf(a)).not.toBe(nonceOf(b));
+    expect(/script-src[^;]*unsafe-inline/.test(a)).toBe(false);
+
+    const violations: string[] = [];
+    page.on("console", (m) => {
+      if (/Content Security Policy|Refused to/i.test(m.text())) violations.push(m.text());
+    });
+    for (const path of ["/", "/login", "/register"]) {
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+    }
+    expect(violations).toEqual([]);
+    // every inline script carries the nonce
+    const unnonced = await page.evaluate(
+      () => [...document.querySelectorAll("script:not([src])")].filter((s) => !(s as HTMLScriptElement).nonce).length,
+    );
+    expect(unnonced).toBe(0);
+  });
+
   for (const path of [
     "/admin",
     "/admin/users",

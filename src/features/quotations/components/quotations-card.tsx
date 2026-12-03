@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { inputResolver } from "@/lib/forms/resolver";
 import { Send } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { Field } from "@/components/forms/field";
@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/lib/i18n/client";
 import { fmt, formatDate, formatMoney } from "@/lib/i18n/format";
-import { quotationSchema, type QuotationInput, type QuotationOutput } from "@/lib/validation/portal";
+import { quotationSchema, type QuotationInput } from "@/lib/validation/portal";
 import type { Enums } from "@/types/database";
 import { createQuotationAction, sendQuotationAction } from "../actions";
 
@@ -56,8 +56,8 @@ export function QuotationsCard({
   hasPortalAccount: boolean;
 }) {
   const { t, locale } = useI18n();
-  const form = useForm<QuotationInput, unknown, QuotationOutput>({
-    resolver: zodResolver(quotationSchema),
+  const form = useForm<QuotationInput>({
+    resolver: inputResolver(quotationSchema),
     defaultValues: {
       orderId,
       amount: String(suggestedAmount || estimate || ""),

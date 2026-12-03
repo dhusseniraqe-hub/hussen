@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { inputResolver } from "@/lib/forms/resolver";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -20,7 +20,7 @@ export function LoginForm({ next, initialError }: { next?: string; initialError?
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(initialError ? authErrorMessage(t, initialError) : null);
   const form = useForm<LoginInput>({
-    resolver: zodResolver(loginSchema),
+    resolver: inputResolver(loginSchema),
     defaultValues: { email: "", password: "", next },
   });
   const { errors } = form.formState;

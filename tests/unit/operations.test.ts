@@ -33,6 +33,8 @@ describe("customer schema", () => {
   it("normalises empty optionals to null", () => {
     const v = customerSchema.parse(base);
     expect(v).toMatchObject({ phone: null, email: null, universityId: null, academicLevel: null, studyYear: null });
+    // a disabled <select> (department before a university is chosen) submits undefined
+    expect(customerSchema.parse({ ...base, departmentId: undefined }).departmentId).toBeNull();
   });
   it("validates phone, email, study year", () => {
     expect(customerSchema.safeParse({ ...base, phone: "12ab" }).success).toBe(false);

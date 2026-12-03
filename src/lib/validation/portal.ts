@@ -3,21 +3,24 @@ import { Constants } from "@/types/database";
 
 const E = Constants.public.Enums;
 
+/** Disabled/empty inputs arrive as undefined or null; treat them as "". */
+const blank = <T extends z.ZodType>(schema: T) => z.preprocess((v) => v ?? "", schema);
+
 export const serviceRequestSchema = z.object({
   serviceId: z.uuid("required"),
   title: z.string().trim().min(3, "nameMin").max(300, "tooLong"),
   details: z.string().trim().min(10, "required").max(20000, "tooLong"),
-  academicLevel: z.union([z.enum(E.academic_level), z.literal("")]).transform((v) => v || null),
-  pages: z
-    .union([z.string(), z.number()])
+  academicLevel: blank(z.union([z.enum(E.academic_level), z.literal("")])).transform((v) => v || null),
+  pages: blank(z.union([z.string(), z.number()]))
     .transform((v) => (v === "" ? null : Number(v)))
     .refine((v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 100000), "number"),
-  language: z.union([z.enum(["ar", "en", "ku", "other"]), z.literal("")]).transform((v) => v || null),
-  dueDate: z
-    .string()
-    .trim()
-    .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "required")
-    .transform((v) => v || null),
+  language: blank(z.union([z.enum(["ar", "en", "ku", "other"]), z.literal("")])).transform((v) => v || null),
+  dueDate: blank(
+    z
+      .string()
+      .trim()
+      .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "required"),
+  ).transform((v) => v || null),
   urgent: z.boolean(),
 });
 export type ServiceRequestInput = z.input<typeof serviceRequestSchema>;

@@ -214,7 +214,7 @@ describe("chat with documents (RAG)", () => {
     await db.act({ kind: "service_role" });
     await db.q(
       `insert into public.document_chunks (office_id, document_version_id, chunk_index, page_number, content)
-       values ($1, $2, 0, 1, 'Introduction to climate adaptation in Iraq'),
+       values ($1, $2, 0, 1, 'Introduction to climate adaptation in Iraq — التكيف المناخي في العراق'),
               ($1, $2, 1, 7, 'Water scarcity in the Tigris basin and agriculture')`,
       [OFFICE, version],
     );
@@ -233,6 +233,17 @@ describe("chat with documents (RAG)", () => {
         [doc],
       );
       expect(rows.map((r) => r.page_number)).toEqual([7]);
+      // natural questions: any meaningful word counts, best match first (not AND of every word)
+      const natural = await db.q<{ page_number: number }>(
+        "select page_number from public.match_document_chunks($1, 'How much water was available for agriculture?', null, 5)",
+        [doc],
+      );
+      expect(natural[0]?.page_number).toBe(7);
+      const arabic = await db.q<{ page_number: number }>(
+        "select page_number from public.match_document_chunks($1, 'ما أثر التكيف المناخي في العراق؟', null, 5)",
+        [doc],
+      );
+      expect(arabic.map((r) => r.page_number)).toEqual([1]);
       const fallback = await db.q("select * from public.match_document_chunks($1, 'zzzz', null, 5)", [doc]);
       expect(fallback).toHaveLength(2);
       await db.act(user(other));

@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { inputResolver } from "@/lib/forms/resolver";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/lib/i18n/client";
-import { settingsSchema, type SettingsInput, type SettingsOutput } from "@/lib/validation/settings";
+import { settingsSchema, type SettingsInput } from "@/lib/validation/settings";
 import { saveSettingsAction } from "../actions";
 
 export function SettingsForm({ initial, readOnly }: { initial: SettingsInput; readOnly: boolean }) {
@@ -22,8 +22,8 @@ export function SettingsForm({ initial, readOnly }: { initial: SettingsInput; re
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const form = useForm<SettingsInput, unknown, SettingsOutput>({
-    resolver: zodResolver(settingsSchema),
+  const form = useForm<SettingsInput>({
+    resolver: inputResolver(settingsSchema),
     defaultValues: initial,
   });
   const { errors } = form.formState;

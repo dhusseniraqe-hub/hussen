@@ -15,6 +15,23 @@ export function aiConfig(): AIConfig {
   if (provider === "claude" && process.env.ANTHROPIC_API_KEY) {
     return { mode: "claude", apiKey: process.env.ANTHROPIC_API_KEY, model: process.env.AI_MODEL || DEFAULT_MODEL };
   }
-  if (provider === "test" && process.env.NODE_ENV !== "production") return { mode: "test", model: "test-echo" };
+  if (provider === "test" && (process.env.NODE_ENV !== "production" || localStackRun())) {
+    return { mode: "test", model: "test-echo" };
+  }
   return { mode: "disabled" };
+}
+
+/**
+ * The full-stack E2E suite runs a production build against a LOCAL Supabase.
+ * Only then may the test adapter run in a production build: a real deployment
+ * never points at a loopback Supabase URL.
+ */
+function localStackRun(): boolean {
+  if (process.env.BAHITH_E2E_STACK !== "1") return false;
+  try {
+    const host = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").hostname;
+    return host === "127.0.0.1" || host === "localhost";
+  } catch {
+    return false;
+  }
 }

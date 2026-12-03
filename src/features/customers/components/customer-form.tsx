@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { inputResolver } from "@/lib/forms/resolver";
 import { useForm, useWatch } from "react-hook-form";
 import { Field } from "@/components/forms/field";
 import { FormError } from "@/components/forms/form-error";
@@ -12,7 +12,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import type { ProfileOptions } from "@/features/profile/queries";
 import { useI18n } from "@/lib/i18n/client";
-import { customerSchema, type CustomerInput, type CustomerOutput } from "@/lib/validation/operations";
+import { customerSchema, type CustomerInput } from "@/lib/validation/operations";
 import { Constants } from "@/types/database";
 import { createCustomerAction, updateCustomerAction } from "../actions";
 
@@ -28,8 +28,8 @@ export function CustomerForm({
   options: ProfileOptions;
 }) {
   const { t, locale } = useI18n();
-  const form = useForm<CustomerInput, unknown, CustomerOutput>({
-    resolver: zodResolver(customerSchema),
+  const form = useForm<CustomerInput>({
+    resolver: inputResolver(customerSchema),
     defaultValues: {
       fullName: "",
       phone: "",

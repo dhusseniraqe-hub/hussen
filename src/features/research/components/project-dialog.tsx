@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { inputResolver } from "@/lib/forms/resolver";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -13,14 +13,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/lib/i18n/client";
-import { projectSchema, type ProjectInput, type ProjectOutput } from "@/lib/validation/research";
+import { projectSchema, type ProjectInput } from "@/lib/validation/research";
 import { createProjectAction } from "../actions";
 
 export function ProjectDialog() {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
-  const form = useForm<ProjectInput, unknown, ProjectOutput>({
-    resolver: zodResolver(projectSchema),
+  const form = useForm<ProjectInput>({
+    resolver: inputResolver(projectSchema),
     defaultValues: { title: "", field: "", description: "" },
   });
   const { pending, error, run } = useActionForm(form);

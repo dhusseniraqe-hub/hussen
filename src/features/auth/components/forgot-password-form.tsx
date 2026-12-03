@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { inputResolver } from "@/lib/forms/resolver";
 import { MailCheck } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
@@ -21,7 +21,7 @@ export function ForgotPasswordForm() {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const form = useForm<ForgotPasswordInput>({
-    resolver: zodResolver(forgotPasswordSchema),
+    resolver: inputResolver(forgotPasswordSchema),
     defaultValues: { email: "" },
   });
 

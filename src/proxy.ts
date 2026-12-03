@@ -1,8 +1,23 @@
 import type { NextRequest } from "next/server";
+import { buildCsp, createNonce } from "@/lib/security/csp";
 import { updateSession } from "@/lib/supabase/proxy";
 
 export async function proxy(request: NextRequest) {
-  return updateSession(request);
+  const nonce = createNonce();
+  const csp = buildCsp({
+    nonce,
+    isDev: process.env.NODE_ENV !== "production",
+    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    upgradeInsecure: (process.env.NEXT_PUBLIC_APP_URL ?? "").startsWith("https://"),
+  });
+  // Next.js reads the nonce from the request's CSP header while rendering.
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", csp);
+
+  const response = await updateSession(request, requestHeaders);
+  response.headers.set("Content-Security-Policy", csp);
+  return response;
 }
 
 export const config = {

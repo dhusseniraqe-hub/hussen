@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { inputResolver } from "@/lib/forms/resolver";
 import { Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { Field } from "@/components/forms/field";
@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useI18n } from "@/lib/i18n/client";
 import { formatMoney } from "@/lib/i18n/format";
-import { orderItemSchema, type OrderItemInput, type OrderItemOutput } from "@/lib/validation/operations";
+import { orderItemSchema, type OrderItemInput } from "@/lib/validation/operations";
 import type { Tables } from "@/types/database";
 import { addOrderItemAction, deleteOrderItemAction, syncOrderPriceAction } from "../actions";
 
@@ -28,8 +28,8 @@ export function OrderItems({
   canEdit: boolean;
 }) {
   const { t, locale } = useI18n();
-  const form = useForm<OrderItemInput, unknown, OrderItemOutput>({
-    resolver: zodResolver(orderItemSchema),
+  const form = useForm<OrderItemInput>({
+    resolver: inputResolver(orderItemSchema),
     defaultValues: { orderId, description: "", quantity: "1", unitPrice: "" },
   });
   const { pending, error, run } = useActionForm(form);

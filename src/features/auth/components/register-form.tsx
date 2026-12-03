@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { inputResolver } from "@/lib/forms/resolver";
 import { MailCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -24,7 +24,7 @@ export function RegisterForm() {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const form = useForm<RegisterInput>({
-    resolver: zodResolver(registerSchema),
+    resolver: inputResolver(registerSchema),
     defaultValues: { fullName: "", email: "", password: "", confirmPassword: "", accountType: "student" },
   });
   const { errors } = form.formState;

@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { inputResolver } from "@/lib/forms/resolver";
 import { Controller, useForm } from "react-hook-form";
 import { Field } from "@/components/forms/field";
 import { FormError } from "@/components/forms/form-error";
@@ -12,7 +12,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/lib/i18n/client";
-import { serviceSchema, type ServiceInput, type ServiceOutput } from "@/lib/validation/operations";
+import { serviceSchema, type ServiceInput } from "@/lib/validation/operations";
 import { saveServiceAction } from "../actions";
 
 const UNITS = ["fixed", "per_page", "per_word", "per_hour"] as const;
@@ -27,8 +27,8 @@ export function ServiceForm({
   readOnly?: boolean;
 }) {
   const { t } = useI18n();
-  const form = useForm<ServiceInput, unknown, ServiceOutput>({
-    resolver: zodResolver(serviceSchema),
+  const form = useForm<ServiceInput>({
+    resolver: inputResolver(serviceSchema),
     defaultValues: {
       nameAr: "",
       nameEn: "",

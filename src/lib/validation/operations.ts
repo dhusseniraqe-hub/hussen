@@ -37,7 +37,10 @@ const optionalEmail = z
   .refine((v) => v === "" || z.email().safeParse(v).success, "email")
   .transform((v) => v || null);
 
-const optionalUuid = z.union([z.uuid(), z.literal("")]).transform((v) => v || null);
+// disabled selects submit undefined
+const optionalUuid = z
+  .preprocess((v) => v ?? "", z.union([z.uuid(), z.literal("")]))
+  .transform((v) => v || null);
 
 const optionalEnum = <T extends readonly [string, ...string[]]>(values: T) =>
   z.union([z.enum(values), z.literal("")]).transform((v) => (v || null) as T[number] | null);

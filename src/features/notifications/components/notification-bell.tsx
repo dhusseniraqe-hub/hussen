@@ -17,7 +17,7 @@ import {
 import { useI18n } from "@/lib/i18n/client";
 import { formatDate } from "@/lib/i18n/format";
 import { notificationText } from "@/lib/i18n/notification-text";
-import { createClient } from "@/lib/supabase/client";
+import { subscribeAsUser } from "@/lib/supabase/realtime";
 import { cn } from "@/lib/utils";
 import {
   listNotificationsAction,
@@ -47,29 +47,18 @@ export function NotificationBell({ userId, allHref }: { userId: string; allHref:
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
-    let channel: ReturnType<ReturnType<typeof createClient>["channel"]> | null = null;
-    let supabase: ReturnType<typeof createClient> | null = null;
-    try {
-      supabase = createClient();
-      channel = supabase
-        .channel(`notifications:${userId}`)
-        .on(
-          "postgres_changes",
-          { event: "INSERT", schema: "public", table: "notifications", filter: `recipient_id=eq.${userId}` },
-          (payload) => {
-            const n = payload.new as NotificationItem;
-            toast(notificationText(t, n.type, n.data, n.title));
-            void load();
-            router.refresh();
-          },
-        )
-        .subscribe();
-    } catch {
-      /* realtime is an enhancement; the list still loads on open */
-    }
-    return () => {
-      if (supabase && channel) void supabase.removeChannel(channel);
-    };
+    return subscribeAsUser((supabase) =>
+      supabase.channel(`notifications:${userId}`).on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "notifications", filter: `recipient_id=eq.${userId}` },
+        (payload) => {
+          const n = payload.new as NotificationItem;
+          toast(notificationText(t, n.type, n.data, n.title));
+          void load();
+          router.refresh();
+        },
+      ),
+    );
   }, [userId, load, router, t]);
 
   return (

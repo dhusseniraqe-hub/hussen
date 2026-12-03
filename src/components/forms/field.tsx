@@ -29,7 +29,8 @@ export function Field({
   const id = useId();
   const descId = description ? `${id}-desc` : undefined;
   const errId = error ? `${id}-err` : undefined;
-  const message = error ? ((t.validation as Record<string, string>)[error] ?? error) : null;
+  // Unknown keys (e.g. a library's default English message) fall back to a translated generic one.
+  const message = error ? ((t.validation as Record<string, string>)[error] ?? t.validation.invalid) : null;
 
   return (
     <div className={cn("grid gap-2", className)}>

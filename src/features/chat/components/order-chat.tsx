@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/lib/i18n/client";
 import { formatDate } from "@/lib/i18n/format";
-import { createClient } from "@/lib/supabase/client";
+import { subscribeAsUser } from "@/lib/supabase/realtime";
 import { cn } from "@/lib/utils";
 import { markMessagesReadAction, sendMessageAction } from "../actions";
 
@@ -53,13 +53,9 @@ export function OrderChat({
 
   useEffect(() => {
     void markMessagesReadAction(orderId);
-    let supabase: ReturnType<typeof createClient> | null = null;
-    let channel: ReturnType<ReturnType<typeof createClient>["channel"]> | null = null;
-    try {
-      supabase = createClient();
-      channel = supabase
-        .channel(`order-chat:${orderId}`)
-        .on(
+    return subscribeAsUser(
+      (supabase) =>
+        supabase.channel(`order-chat:${orderId}`).on(
           "postgres_changes",
           { event: "INSERT", schema: "public", table: "messages", filter: `order_id=eq.${orderId}` },
           (payload) => {
@@ -67,14 +63,9 @@ export function OrderChat({
             setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
             if (m.sender_id !== currentUserId) void markMessagesReadAction(orderId);
           },
-        )
-        .subscribe((status) => setLive(status === "SUBSCRIBED"));
-    } catch {
-      /* without realtime the list refreshes after each send */
-    }
-    return () => {
-      if (supabase && channel) void supabase.removeChannel(channel);
-    };
+        ),
+      (status) => setLive(status === "SUBSCRIBED"),
+    );
   }, [orderId, currentUserId]);
 
   useEffect(() => {
@@ -88,9 +79,15 @@ export function OrderChat({
     const text = body.trim();
     if (!text) return;
     setError(null);
+    const asInternal = isStaff && internal;
+    // Clear now so the next message can be typed while this one is sending; restore on failure.
+    setBody("");
     startTransition(async () => {
-      const res = await sendMessageAction({ orderId, body: text, internal: isStaff && internal });
-      if (!res.ok || !res.data) return setError(t.chat.sendFailed);
+      const res = await sendMessageAction({ orderId, body: text, internal: asInternal });
+      if (!res.ok || !res.data) {
+        setBody((current) => current || text);
+        return setError(t.chat.sendFailed);
+      }
       const created = res.data;
       setMessages((prev) =>
         prev.some((x) => x.id === created.id)
@@ -101,13 +98,12 @@ export function OrderChat({
                 id: created.id,
                 sender_id: currentUserId,
                 body: text,
-                is_internal: isStaff && internal,
+                is_internal: asInternal,
                 created_at: created.created_at,
                 read_at: null,
               },
             ],
       );
-      setBody("");
     });
   };
 

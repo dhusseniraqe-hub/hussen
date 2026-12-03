@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { inputResolver } from "@/lib/forms/resolver";
 import { Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -19,8 +19,7 @@ import {
   expenseSchema,
   MANUAL_METHODS,
   type ExpenseInput,
-  type ExpenseOutput,
-} from "@/lib/validation/finance";
+  } from "@/lib/validation/finance";
 import { saveExpenseAction } from "../actions";
 
 export function ExpenseDialog({ expenseId, initial }: { expenseId?: string; initial?: ExpenseInput }) {
@@ -34,8 +33,8 @@ export function ExpenseDialog({ expenseId, initial }: { expenseId?: string; init
     paidTo: "",
     paymentMethod: "cash",
   };
-  const form = useForm<ExpenseInput, unknown, ExpenseOutput>({
-    resolver: zodResolver(expenseSchema),
+  const form = useForm<ExpenseInput>({
+    resolver: inputResolver(expenseSchema),
     defaultValues: defaults,
   });
   const { pending, error, run } = useActionForm(form);

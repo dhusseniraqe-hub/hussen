@@ -10,10 +10,10 @@ import { LOCALE_META } from "@/lib/i18n/config";
 import { I18nProvider } from "@/lib/i18n/client";
 import { ServiceWorkerRegistration } from "./pwa/service-worker-registration";
 
-export function Providers({ locale, children }: { locale: Locale; children: ReactNode }) {
+export function Providers({ locale, nonce, children }: { locale: Locale; nonce?: string; children: ReactNode }) {
   const dir = LOCALE_META[locale].dir;
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider nonce={nonce} attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <I18nProvider locale={locale}>
         <Direction.Provider dir={dir}>
           <TooltipProvider>

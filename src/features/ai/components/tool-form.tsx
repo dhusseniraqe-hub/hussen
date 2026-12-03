@@ -11,7 +11,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_TEXT, type AIToolId } from "@/lib/ai/tool-defs";
 import { useI18n } from "@/lib/i18n/client";
-import { fmt } from "@/lib/i18n/format";
+import { fmt, formatNumber } from "@/lib/i18n/format";
 import { runToolAction, type AIAnswer } from "../actions";
 import { AIAnswerView } from "./ai-answer";
 
@@ -86,7 +86,7 @@ export function ToolForm({
   projects: { id: string; title: string }[];
   defaultLanguage: "ar" | "en";
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const opsError = useOpsError();
   const spec = FORMS[tool];
   const [values, setValues] = useState<Record<string, string>>(() =>
@@ -155,7 +155,7 @@ export function ToolForm({
                   />
                   {f.max > 2000 && (
                     <span className="text-xs text-muted-foreground">
-                      {fmt(t.ai.fields.textHint, { n: f.max.toLocaleString() })} · {values[f.name]!.length}
+                      {fmt(t.ai.fields.textHint, { n: formatNumber(f.max, locale) })} · {formatNumber(values[f.name]!.length, locale)}
                     </span>
                   )}
                 </>

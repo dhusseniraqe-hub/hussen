@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { inputResolver } from "@/lib/forms/resolver";
 import { ShieldCheck, ShieldOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,7 +17,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { useI18n } from "@/lib/i18n/client";
 import { ENABLED_LOCALES, LOCALE_META } from "@/lib/i18n/config";
 import { Constants, type Tables } from "@/types/database";
-import { profileSchema, type ProfileFormInput, type ProfileFormOutput } from "@/lib/validation/profile";
+import { profileSchema, type ProfileFormInput } from "@/lib/validation/profile";
 import { updateProfileAction } from "../actions";
 import type { ProfileOptions } from "../queries";
 
@@ -39,8 +39,8 @@ export function ProfileForm({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  const form = useForm<ProfileFormInput, unknown, ProfileFormOutput>({
-    resolver: zodResolver(profileSchema),
+  const form = useForm<ProfileFormInput>({
+    resolver: inputResolver(profileSchema),
     defaultValues: {
       fullName: profile.full_name,
       phone: profile.phone ?? "",

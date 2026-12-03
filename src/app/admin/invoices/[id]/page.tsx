@@ -69,7 +69,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
               </div>
             </div>
             <div className="text-end">
-              <p className="text-2xl font-bold">{t.invoices.title}</p>
+              <h1 className="text-2xl font-bold">{t.invoices.title}</h1>
               <p className="font-mono" dir="ltr">
                 {inv.invoice_number}
               </p>
