@@ -26,18 +26,21 @@ const secret = () => process.env.PAYMENTS_SANDBOX_SECRET ?? "";
 /** Create the pending ledger row for a sandbox checkout (caller has verified ownership + amount). */
 export async function createSandboxPayment(opts: {
   officeId: string;
-  orderId: string;
-  customerId: string;
   payerId: string;
   amount: number;
-  purpose: "deposit" | "installment";
+  purpose: "deposit" | "installment" | "subscription";
+  /** Either an order (with its customer) or a subscription invoice. */
+  orderId?: string;
+  customerId?: string;
+  invoiceId?: string;
 }): Promise<string> {
   const reference = `SBX-${randomUUID()}`;
   const admin = createAdminClient();
   const { error } = await admin.from("payments").insert({
     office_id: opts.officeId,
-    order_id: opts.orderId,
-    customer_id: opts.customerId,
+    order_id: opts.orderId ?? null,
+    customer_id: opts.customerId ?? null,
+    invoice_id: opts.invoiceId ?? null,
     payer_profile_id: opts.payerId,
     amount: opts.amount,
     method: "zaincash",

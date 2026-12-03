@@ -1,9 +1,18 @@
-import { CircleDashed, ClipboardList, FileCheck2, GraduationCap, Plus, Wallet } from "lucide-react";
+import {
+  BookMarked,
+  BrainCircuit,
+  ClipboardList,
+  Crown,
+  FileCheck2,
+  GraduationCap,
+  Plus,
+  Search,
+  Wallet,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/states/page-header";
 import { EmptyState } from "@/components/states/empty-state";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { OrderCard } from "@/features/portal/components/order-card";
@@ -11,6 +20,13 @@ import { portalDashboard } from "@/features/portal/queries";
 import { requirePortalUser } from "@/lib/auth/session";
 import { fmt, formatNumber } from "@/lib/i18n/format";
 import { getI18n } from "@/lib/i18n/server";
+
+const TOOL_LINKS = [
+  { key: "research", href: "/portal/research", icon: Search },
+  { key: "references", href: "/portal/references", icon: BookMarked },
+  { key: "ai", href: "/portal/ai", icon: BrainCircuit },
+  { key: "plans", href: "/portal/plans", icon: Crown },
+] as const;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -107,16 +123,20 @@ export default async function PortalHome() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{t.portal.upcomingTitle}</CardTitle>
-          <CardDescription>{t.portal.upcomingBody}</CardDescription>
+          <CardTitle>{t.portal.toolsTitle}</CardTitle>
+          <CardDescription>{t.portal.toolsBody}</CardDescription>
         </CardHeader>
         <CardContent>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {t.portal.upcoming.map((item) => (
-              <li key={item.title} className="flex items-center gap-3 rounded-lg border p-4">
-                <CircleDashed className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-                <span className="flex-1 text-sm font-medium">{item.title}</span>
-                <Badge variant="muted">{fmt(t.common.phase, { n: item.phase })}</Badge>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {TOOL_LINKS.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className="flex items-center gap-3 rounded-lg border p-4 text-sm font-medium transition-colors hover:bg-muted"
+                >
+                  <item.icon className="size-5 shrink-0 text-secondary" aria-hidden />
+                  {t.portalNav[item.key]}
+                </Link>
               </li>
             ))}
           </ul>

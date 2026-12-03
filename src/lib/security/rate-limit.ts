@@ -55,4 +55,5 @@ export const RATE_LIMITS = {
   mfaVerify: { limit: 6, windowMs: 60_000 },
   search: { limit: 30, windowMs: 60_000 },
   mutation: { limit: 60, windowMs: 60_000 },
+  ai: { limit: 10, windowMs: 60_000 },
 } as const;

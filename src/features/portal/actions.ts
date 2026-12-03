@@ -109,7 +109,8 @@ export async function submitReceiptPaymentAction(input: unknown): Promise<Action
 
 // ------------------------------------------------------------------ uploads
 const portalPrepareSchema = z.object({
-  orderId: z.uuid(),
+  // null → a personal document (e.g. for the AI tools), not attached to an order
+  orderId: z.uuid().nullable().default(null),
   title: z.string().trim().min(1).max(300),
   category: z.enum(["assignment", "research", "thesis", "presentation", "reference", "receipt", "other"]),
   file: z.object({ fileName: z.string().min(1).max(255), size: z.number().int().positive() }),

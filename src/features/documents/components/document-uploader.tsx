@@ -81,7 +81,7 @@ export function DocumentUploader({
       const prep =
         area === "portal"
           ? await preparePortalUploadAction({
-              orderId: preset.orderId,
+              orderId: preset.orderId ?? null,
               title,
               category,
               file: { fileName: file.name, size: file.size },

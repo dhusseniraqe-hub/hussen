@@ -116,6 +116,9 @@ erDiagram
 | Invoices with payments cannot be voided | `invoices_guard_void` |
 | One salary expense per employee per month | partial unique index + `generate_salaries()` (definer, checks `expenses.write`) |
 | Users can't self-certify malware scans or write outside their storage folder | `document_versions_guard` (scan result set only by the service role) |
+| AI usage: quota reserved atomically per user (advisory lock), monthly by plan (Asia/Baghdad); users cannot write the ledger; finished once by the service role | `ai_begin()` / `ai_finish()` + REVOKE |
+| AI processing state is server-only; chunks retrievable only with consent + `ready` + current version; withdrawing consent deletes chunks | `documents_guard_ai`, `documents_ai_consent_withdrawn`, `match_document_chunks()` |
+| Paid subscription activates only when its invoice is paid by confirmed payments; one open subscription invoice per user; no plan switch while a payment is pending | `invoices_subscription_paid` → `activate_subscription()`, unique index, `portal_choose_plan()` |
 | Price quote = most specific active rule, min price, urgency multiplier, rounded to whole IQD | `quote_service_price()` |
 
 ## Authorization helpers (`private` schema)
@@ -161,6 +164,7 @@ Storage (`documents` bucket, private): `{office}/office/...` staff by permission
 | `0800_audit` | audit_logs + triggers |
 | `0900_rls` | grants, RLS enablement, all policies |
 | `1000_storage_realtime_rpc` | buckets + storage policies, realtime publication, read-model RPCs |
+| `20261207000100_phase6_ai_subscriptions` | `private.effective_plan()` (live subscription or free), `ai_usage` ledger states + `ai_quota`/`ai_begin` (users) / `ai_finish` (service role) / `ai_usage_report`; `documents.ai_status` + guards (server-only state, consent withdrawal deletes chunks); `document_chunks.content_tsv`; `match_document_chunks` (vector or full-text); subscription invoices + `activate_subscription` on payment; `portal_choose_plan`, `portal_submit_subscription_payment`, `portal_cancel_subscription`, `admin_grant_subscription`, `expire_subscriptions` |
 | `20261206000100_phase5_research` | `saved_references.verified/source_providers/office_id` + verification guard, `save_verified_reference` (service role only), `research_search_log` + `record_search`/`search_quota` (plan-based daily quota) |
 | `20261205000100_phase4_portal` | `orders.estimated_price`; trusted-op flag for definer functions; notification helpers + triggers (status, messages, payments); portal document guard; `portal_submit_request`, `send_quotation`, `portal_respond_quotation`, `portal_request_revision`, `portal_submit_payment`, `mark_order_messages_read`, `mark_all_notifications_read`, `order_participants`; notifications read-only guard |
 | `20261204000100_phase3_finance_documents` | invoice-from-order + one active invoice per order, invoice/order payment linkage, no voiding paid invoices, `generate_salaries`, document-version guard + `add_document_version`, `calendar_feed`, `report_finance`, `report_operations`, `customer_statement` |

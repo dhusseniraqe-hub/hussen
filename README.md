@@ -60,7 +60,7 @@ Sign in again → `/admin`. In development the seed disables mandatory MFA; turn
 | `npm run db:types` | Regenerate `src/types/database.ts` from the migrations |
 | `npm run bootstrap:admin -- <email>` | Grant Super Admin to an existing user (service role, trusted machine only) |
 
-## What works (Phases 1–5)
+## What works (Phases 1–6)
 
 - Registration (student / researcher), email confirmation, login, logout, password reset.
 - TOTP MFA enrollment & verification; staff data access requires AAL2 **at the database level**.
@@ -77,6 +77,8 @@ Sign in again → `/admin`. In development the seed disables mandatory MFA; turn
 - **Student portal:** service catalog + smart price estimate, request form, quotations (accept/decline), order tracking stepper, file upload/download, realtime chat, transfer-receipt payments, revision requests, invoices, notifications, help center.
 - **Notifications** (bell + page, live via Realtime) for both staff and students; **sandbox payment gateway** in development (`PAYMENTS_MODE=test`).
 - **Academic search:** OpenAlex, Crossref, Semantic Scholar, PubMed (+ Unpaywall OA links) with filters, dedupe, caching, quotas; **verified saved references**; APA 7 / MLA / Harvard / Chicago / IEEE / Vancouver; BibTeX / RIS / CSV export; research workspace; office research library.
+- **AI tools** (Claude via server-side adapter; declared test mode without a key): summarize, research questions, gap explorer, translation, proofreading, keywords, literature-review organizer, methodology, outline, reference checker; **chat with your PDF/DOCX** with page citations after explicit consent; DOI checks on every answer; per-plan monthly quotas and cost ledger.
+- **Subscriptions:** plans page, subscription invoices paid by transfer/receipt, automatic activation on confirmation, admin plan management, grants and AI usage report.
 - Public landing with live service catalog & plans.
 - Modules from later phases appear in the sidebar **disabled with their phase badge** — no fake buttons.
 
@@ -86,7 +88,7 @@ The automated suite runs against real PostgreSQL (RLS, triggers, payments, Phase
 production build, but the app has not yet run against a live Supabase stack (Auth + PostgREST): the
 sign-in → MFA → admin journey and the Phase 2 screens' server actions are verified only through the
 database tests, type checks and visual previews. Run `npx supabase start` locally and click through
-once before Phase 6. Document uploads also need the Storage API, and malware scanning needs a real clamd (`MALWARE_SCANNER=clamav`).
+once before going live. No live Claude call has been made here (no API key); set `ANTHROPIC_API_KEY` server-side to enable AI tools. Document uploads also need the Storage API, and malware scanning needs a real clamd (`MALWARE_SCANNER=clamav`).
 
 ## Deployment
 

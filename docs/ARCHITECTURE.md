@@ -119,6 +119,8 @@ interface ScholarlySource { id: "openalex" | "crossref" | "semantic_scholar" | "
 interface AutomationSink { emit(event: DomainEvent): Promise<void> } // signed webhooks to n8n
 ```
 
+AI layer (`src/lib/ai`): `getAIProvider()` returns the Claude adapter (key present), the declared test adapter (`AI_PROVIDER=test`, never in production) or `null` (tools shown as disabled). Every call goes through `runMetered()`: `ai_begin` (quota reservation, user JWT) → provider → `ai_finish` (service role, tokens + cost). Grounded tools send sources as `search_result` blocks so the model returns native citations. RAG: `ingestDocument()` (consent → download → unpdf/mammoth → `chunkPages` → optional Voyage embeddings) → `match_document_chunks()`.
+
 Payment confirmation flow: webhook → `payment_webhook_events` (unique `(provider,event_id)`) → signature verified → `fetchStatus()` from provider API → update `payments.status` with service role. A browser redirect never confirms a payment.
 
 ## 6. Automation (n8n)

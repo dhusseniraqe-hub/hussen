@@ -15,6 +15,14 @@ async function customerNames(supabase: Supa, ids: (string | null)[]) {
   return new Map((data ?? []).map((c) => [c.id, c.full_name]));
 }
 
+/** Portal account names (subscription invoices/payments have no customer record). */
+async function profileNames(supabase: Supa, ids: (string | null)[]) {
+  const unique = [...new Set(ids.filter((v): v is string => Boolean(v)))];
+  if (!unique.length) return new Map<string, string>();
+  const { data } = await supabase.from("profiles").select("id, full_name, email").in("id", unique);
+  return new Map((data ?? []).map((p) => [p.id, p.full_name || p.email || "—"]));
+}
+
 async function orderNumbers(supabase: Supa, ids: (string | null)[]) {
   const unique = [...new Set(ids.filter((v): v is string => Boolean(v)))];
   if (!unique.length) return new Map<string, string>();
@@ -27,9 +35,12 @@ export async function listInvoices(opts: { filter: "all" | "open" | "overdue"; q
   const from = (opts.page - 1) * FINANCE_PAGE_SIZE;
   let query = supabase
     .from("invoices")
-    .select("id, invoice_number, customer_id, order_id, issue_date, due_date, total, amount_paid, balance, status", {
-      count: "exact",
-    })
+    .select(
+      "id, invoice_number, customer_id, profile_id, order_id, issue_date, due_date, total, amount_paid, balance, status",
+      {
+        count: "exact",
+      },
+    )
     .order("issue_date", { ascending: false })
     .order("created_at", { ascending: false })
     .range(from, from + FINANCE_PAGE_SIZE - 1);
@@ -44,6 +55,10 @@ export async function listInvoices(opts: { filter: "all" | "open" | "overdue"; q
     supabase,
     rows.map((r) => r.customer_id),
   );
+  const people = await profileNames(
+    supabase,
+    rows.filter((r) => !r.customer_id).map((r) => r.profile_id),
+  );
   const orders = await orderNumbers(
     supabase,
     rows.map((r) => r.order_id),
@@ -51,7 +66,7 @@ export async function listInvoices(opts: { filter: "all" | "open" | "overdue"; q
   return {
     rows: rows.map((r) => ({
       ...r,
-      customer_name: r.customer_id ? (names.get(r.customer_id) ?? "—") : "—",
+      customer_name: r.customer_id ? (names.get(r.customer_id) ?? "—") : (people.get(r.profile_id ?? "") ?? "—"),
       order_number: r.order_id ? (orders.get(r.order_id) ?? null) : null,
     })),
     total: count ?? 0,
@@ -96,7 +111,7 @@ export async function listPayments(opts: { status: Enums<"payment_status"> | nul
   let query = supabase
     .from("payments")
     .select(
-      "id, payment_number, customer_id, order_id, invoice_id, amount, method, purpose, status, paid_at, provider_reference, receipt_document_id, created_at",
+      "id, payment_number, customer_id, payer_profile_id, order_id, invoice_id, amount, method, purpose, status, paid_at, provider_reference, receipt_document_id, created_at",
       { count: "exact" },
     )
     .order("created_at", { ascending: false })
@@ -111,6 +126,10 @@ export async function listPayments(opts: { status: Enums<"payment_status"> | nul
     supabase,
     rows.map((r) => r.customer_id),
   );
+  const people = await profileNames(
+    supabase,
+    rows.filter((r) => !r.customer_id).map((r) => r.payer_profile_id),
+  );
   const orders = await orderNumbers(
     supabase,
     rows.map((r) => r.order_id),
@@ -118,7 +137,7 @@ export async function listPayments(opts: { status: Enums<"payment_status"> | nul
   return {
     rows: rows.map((r) => ({
       ...r,
-      customer_name: r.customer_id ? (names.get(r.customer_id) ?? "—") : "—",
+      customer_name: r.customer_id ? (names.get(r.customer_id) ?? "—") : (people.get(r.payer_profile_id ?? "") ?? "—"),
       order_number: r.order_id ? (orders.get(r.order_id) ?? null) : null,
     })),
     total: count ?? 0,

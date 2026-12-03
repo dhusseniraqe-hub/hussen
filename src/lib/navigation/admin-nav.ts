@@ -2,6 +2,7 @@ import {
   BookOpen,
   CalendarDays,
   ClipboardList,
+  Crown,
   FileSpreadsheet,
   FileText,
   FolderOpen,
@@ -65,6 +66,12 @@ export const ADMIN_NAV: NavGroup[] = [
       { key: "payments", href: "/admin/payments", icon: Wallet, anyOf: ["finance.read"] },
       { key: "expenses", href: "/admin/expenses", icon: Receipt, anyOf: ["expenses.read"] },
       { key: "reports", href: "/admin/reports", icon: BarChart3, anyOf: ["reports.view"] },
+      {
+        key: "subscriptions",
+        href: "/admin/subscriptions",
+        icon: Crown,
+        anyOf: ["subscriptions.manage", "reports.view"],
+      },
     ],
   },
   {

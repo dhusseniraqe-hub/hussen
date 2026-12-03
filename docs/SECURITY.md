@@ -34,6 +34,11 @@ Threat model: student data (PII, academic work), office finances, and staff acco
 | Sandbox gateway | Enabled only with `PAYMENTS_MODE=test` + secret and never when `NODE_ENV=production`; payments flagged `provider=sandbox` | unit + E2E (404 in prod build) |
 | Scholarly data integrity | Results only from provider responses (no synthesis); saved references re-verified by DOI server-side; `verified` settable only by the service role; titles/abstracts reduced to plain text; citations rendered as text, never HTML | unit (real fixtures) + live + DB |
 | Outbound API hygiene | Fixed provider hosts (environment allowlist), timeouts, per-provider throttling, per-user + daily quotas, contact email from config only (never a user's) | unit + DB |
+| AI consent (Phase 6) | Files leave the platform only after per-document consent (`ai_processing_consent`); only retrieved chunks are sent, never whole files; withdrawal deletes derived chunks in the DB; prompts/answers are not stored (ledger keeps counts and cost only) | DB tests |
+| AI ledger & quotas | Reservation in a definer RPC with an advisory lock; `ai_finish` service-role only and single-use; per-user rate limit 10/min; monthly plan limit | `phase6-ai-subscriptions.test.ts` |
+| AI integrity | System prompt forbids inventing references/data; user text wrapped as data (`<user_input>`, closing tags stripped); answers rendered as text; every DOI in an answer checked against sources + Crossref/OpenAlex and flagged if not found | unit |
+| AI keys | `ANTHROPIC_API_KEY`/`VOYAGE_API_KEY` read only in `server-only` modules; test adapter refused when `NODE_ENV=production` | unit + lint |
+| Subscription payments | Same ledger as orders (receipt/transfer, `payments.confirm`); activation happens in the DB trigger, never from the browser | DB tests |
 | Spreadsheet injection | CSV/XLSX exports prefix cells starting with `= + - @` | unit |
 | Import safety | Size/row limits, server re-parses on commit (preview never trusted), per-entity permission, single atomic insert | unit |
 
@@ -42,7 +47,6 @@ Threat model: student data (PII, academic work), office finances, and staff acco
 | Control | Phase | Plan |
 |---|---|---|
 | Real gateway adapters | 6–7 | ZainCash / Qi Card / Vee Pay adapters on the `PaymentProvider` interface once merchant credentials exist (owner approval) |
-| External AI consent | 6 | `documents.ai_processing_consent` must be true before any client file leaves the platform |
 | Distributed rate limit | 7 | Shared store (Upstash/Redis) via `setRateLimitStore()` |
 | Nonce-based CSP | 7 | Remove `'unsafe-inline'` scripts |
 | Data export / deletion | 7 | `profiles.deletion_requested_at` → admin workflow; export JSON of own data; payments/audit retained per legal basis (anonymised actor) |

@@ -13,13 +13,15 @@ import { createClient } from "@/lib/supabase/server";
 export default async function SandboxCheckoutPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ref?: string; order?: string }>;
+  searchParams: Promise<{ ref?: string; order?: string; invoice?: string }>;
 }) {
   if (!sandboxGatewayEnabled()) notFound();
   const session = await requirePortalUser("/portal");
   const { t, locale } = await getI18n();
-  const { ref, order } = await searchParams;
-  if (!ref || !/^SBX-[0-9a-f-]{36}$/.test(ref) || !order || !/^[0-9a-f-]{36}$/.test(order)) notFound();
+  const { ref, order, invoice } = await searchParams;
+  const uuid = /^[0-9a-f-]{36}$/;
+  if (!ref || !/^SBX-[0-9a-f-]{36}$/.test(ref) || !(uuid.test(order ?? "") || uuid.test(invoice ?? ""))) notFound();
+  const returnTo = order && uuid.test(order) ? `/portal/orders/${order}` : "/portal/plans";
   const supabase = await createClient();
   const { data: p } = await supabase
     .from("payments")
@@ -46,7 +48,7 @@ export default async function SandboxCheckoutPage({
             {ref}
           </p>
           {p.status === "pending" ? (
-            <SandboxButtons reference={ref} orderId={order} />
+            <SandboxButtons reference={ref} returnTo={returnTo} />
           ) : (
             <p className="text-sm">{t.payments.statuses[p.status]}</p>
           )}

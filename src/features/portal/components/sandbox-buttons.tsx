@@ -5,10 +5,10 @@ import { FormError } from "@/components/forms/form-error";
 import { Button } from "@/components/ui/button";
 import { completeSandboxCheckoutAction } from "../payment-actions";
 
-export function SandboxButtons({ reference, orderId }: { reference: string; orderId: string }) {
+export function SandboxButtons({ reference, returnTo }: { reference: string; returnTo: string }) {
   const { pending, error, run } = useActionForm();
   const go = (outcome: "confirmed" | "failed") =>
-    run(() => completeSandboxCheckoutAction({ reference, outcome }), { redirectTo: () => `/portal/orders/${orderId}` });
+    run(() => completeSandboxCheckoutAction({ reference, outcome }), { redirectTo: () => returnTo });
   return (
     <div className="grid gap-2">
       <FormError message={error} />

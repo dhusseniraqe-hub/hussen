@@ -22,7 +22,7 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ["src/app/**/route.ts", "scripts/**", "src/lib/supabase/admin.ts", "src/lib/integrations/storage/admin-ops.ts", "src/lib/integrations/payments/sandbox.ts", "src/lib/integrations/research/verified-save.ts"],
+    files: ["src/app/**/route.ts", "scripts/**", "src/lib/supabase/admin.ts", "src/lib/integrations/storage/admin-ops.ts", "src/lib/integrations/payments/sandbox.ts", "src/lib/integrations/research/verified-save.ts", "src/lib/ai/server-ops.ts"],
     rules: { "no-restricted-imports": "off" },
   },
   globalIgnores([

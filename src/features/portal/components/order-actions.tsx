@@ -107,7 +107,12 @@ export function RevisionRequest({ orderId }: { orderId: string }) {
 }
 
 /** Upload a file to the order through the shared verify-and-scan pipeline. Returns the new document id. */
-export async function uploadPortalFile(orderId: string, file: File, title: string, category: "assignment" | "receipt") {
+export async function uploadPortalFile(
+  orderId: string | null,
+  file: File,
+  title: string,
+  category: "assignment" | "receipt" | "research",
+) {
   const prep = await preparePortalUploadAction({
     orderId,
     title,
