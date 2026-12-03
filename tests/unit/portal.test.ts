@@ -36,11 +36,13 @@ describe("portal schemas", () => {
     expect(serviceRequestSchema.safeParse({ ...base, details: "short" }).success).toBe(false);
     expect(serviceRequestSchema.safeParse({ ...base, pages: "0" }).success).toBe(false);
     // regression (found by the full-stack E2E): disabled inputs send undefined, empty dates null
-    expect(serviceRequestSchema.parse({ ...base, pages: undefined, dueDate: null, academicLevel: null })).toMatchObject({
-      pages: null,
-      dueDate: null,
-      academicLevel: null,
-    });
+    expect(serviceRequestSchema.parse({ ...base, pages: undefined, dueDate: null, academicLevel: null })).toMatchObject(
+      {
+        pages: null,
+        dueDate: null,
+        academicLevel: null,
+      },
+    );
   });
   it("receipt payments need a receipt document and strong idempotency key", () => {
     const base = {

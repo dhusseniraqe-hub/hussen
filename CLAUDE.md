@@ -28,5 +28,6 @@ Read `docs/ARCHITECTURE.md`, `docs/DATABASE.md` and `docs/SECURITY.md` before ch
 ## Definition of done (every phase)
 ```bash
 npm run lint && npm run typecheck && npm test && npm run test:db && npm run build && npm run test:e2e
+npx supabase start && npm run test:stack   # full stack (Docker); CI runs it on every PR
 ```
 Then update `docs/ROADMAP.md` and any affected docs.

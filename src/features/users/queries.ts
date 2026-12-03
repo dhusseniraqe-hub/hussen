@@ -9,6 +9,7 @@ export type UserRow = {
   email: string | null;
   account_type: string;
   is_active: boolean;
+  deletion_requested_at: string | null;
   created_at: string;
   roles: string[];
 };
@@ -21,18 +22,27 @@ export function sanitizeSearch(q: string): string {
     .slice(0, 80);
 }
 
-export async function listUsers({ q, filter, page }: { q: string; filter: "all" | "staff" | "portal"; page: number }) {
+export async function listUsers({
+  q,
+  filter,
+  page,
+}: {
+  q: string;
+  filter: "all" | "staff" | "portal" | "deletion";
+  page: number;
+}) {
   const supabase = await createClient();
   const from = (page - 1) * USERS_PAGE_SIZE;
   let query = supabase
     .from("profiles")
-    .select("id, full_name, email, account_type, is_active, created_at", { count: "exact" })
+    .select("id, full_name, email, account_type, is_active, deletion_requested_at, created_at", { count: "exact" })
     .order("created_at", { ascending: false })
     .range(from, from + USERS_PAGE_SIZE - 1);
 
   const term = sanitizeSearch(q);
   if (term) query = query.or(`full_name.ilike.%${term}%,email.ilike.%${term}%`);
   if (filter === "staff") query = query.eq("account_type", "staff");
+  if (filter === "deletion") query = query.not("deletion_requested_at", "is", null);
   if (filter === "portal") query = query.in("account_type", ["student", "researcher"]);
 
   const { data: profiles, count, error } = await query;

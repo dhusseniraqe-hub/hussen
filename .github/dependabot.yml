@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: sunday, timezone: Asia/Baghdad }
+    open-pull-requests-limit: 5
+    groups:
+      # Framework upgrades land together; read node_modules/next/dist/docs before merging.
+      next-react:
+        patterns: ["next", "react", "react-dom", "eslint-config-next", "@types/react*"]
+      supabase:
+        patterns: ["@supabase/*"]
+      testing:
+        patterns: ["vitest", "@vitest/*", "@playwright/test", "playwright"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

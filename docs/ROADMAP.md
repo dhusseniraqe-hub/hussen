@@ -10,7 +10,7 @@
 | **Phase 4** | Student Portal, Service Requests, Quotations, Order Tracking, Chat (Realtime), Payment gateways (test mode) | ✅ منفّذة |
 | **Phase 5** | Academic Search (OpenAlex/Crossref/S2/Unpaywall/PubMed), Reference Management, CSL | ✅ منفّذة |
 | **Phase 6** | AI Tools, RAG (pgvector), Subscriptions & usage limits | ✅ منفّذة |
-| Phase 7 | Security review, E2E coverage, performance, Vercel deployment (بموافقة المالك) | ⏳ التالية |
+| **Phase 7** | Security review, E2E coverage, performance, Vercel deployment prep | ✅ منفّذة (النشر الفعلي بانتظار موافقة المالك) |
 
 ## Phase 1 — ما تم تسليمه
 
@@ -120,3 +120,24 @@
 - **Voyage embeddings** اختياري (`VOYAGE_API_KEY`) ولم يُختبر حيًّا (المضيف محجوب هنا)؛ بدونه يعمل الاسترجاع بالبحث النصي الكامل في PostgreSQL.
 - الملفات الممسوحة ضوئيًا (صور بلا طبقة نص) تُرفض برسالة واضحة — لا يوجد OCR.
 - تدفقات Auth/Storage مع Supabase حقيقي لم تُشغَّل هنا (كما في المراحل السابقة).
+
+## Phase 7 — ما تم تسليمه
+
+- [x] **CSP بـ nonce لكل طلب** (`src/proxy.ts`): `script-src 'self' 'nonce-…' 'strict-dynamic'` بلا `'unsafe-inline'` للسكربتات في الإنتاج.
+- [x] **اختبارات Full-stack حقيقية** (`npm run test:stack`، 22 اختبارًا) ضد Supabase محلي كامل (Auth + PostgREST + Storage + Realtime + Mailpit): تسجيل وتأكيد بالبريد، MFA، استعادة كلمة المرور، رحلة الطلب ← عرض السعر ← الدفع ← التأكيد، الملفات والذكاء الاصطناعي (محول الاختبار المعلن)، زحف كل صفحات الإدارة (35) والبوابة، المحادثة الحية، المهام المجدولة، تصدير البيانات وطلب الحذف.
+- [x] **أخطاء حقيقية كشفتها المراجعة وأُصلحت** (تفاصيلها في `SECURITY.md`): النماذج كانت ترسل قيمًا محوّلة تُرفض في الخادم، Realtime لم يصل للطلبة، خطأ hydration، استرجاع PDF يعود للصفحة الأولى، تعذّر حذف حساب طالب له دفعة، سباق في حقل المحادثة.
+- [x] **الأداء:** فهارس لكل المفاتيح الأجنبية الأربعين غير المفهرسة + اختبار حارس؛ التحقق من صيغة `(select auth.uid())` في السياسات.
+- [x] **Rate limit مشترك** بين نسخ Vercel عبر Postgres (`rate_limit_hit`، دور الخدمة فقط) مع رجوع آمن للذاكرة.
+- [x] **مهام مجدولة** (`vercel.json` + `/api/cron/[job]` بسرّ `CRON_SECRET`): انتهاء الاشتراكات، انتهاء عروض الأسعار، تنظيف عدادات الحدّ. **`/api/health`** للمراقبة.
+- [x] **البيانات الشخصية:** تنزيل نسخة JSON من بيانات المستخدم نفسه فقط، وطلب حذف الحساب (وسحبه) مع عرض الطلبات للإدارة.
+- [x] **CI** (GitHub Actions: lint/types/format/unit/`npm audit`، اختبارات قاعدة البيانات، build + E2E، full-stack) و**Dependabot**.
+- [x] **دليل النشر** `docs/DEPLOYMENT.md`: Supabase (فرانكفورت)، متغيرات Vercel، إعدادات Auth وSMTP، المهام المجدولة، اختبار ما بعد النشر، التراجع.
+- [x] اختبارات: وحدات 118، قاعدة بيانات 96، E2E عامة 116، full-stack 22 — جميعها ناجحة.
+
+### ملاحظات صريحة
+- **لم يُنشر التطبيق إلى الإنتاج** — ينتظر موافقة المالك وتنفيذ `docs/DEPLOYMENT.md`.
+- **لم يُختبر Claude حيًّا** (لا يوجد مفتاح)؛ الذكاء الاصطناعي في الاختبارات يعمل عبر محول الاختبار المعلن فقط.
+- بوابات الدفع الحقيقية، Voyage، وClamAV ما زالت بلا بيانات اعتماد ولم تُختبر حيًّا.
+- تنفيذ حذف الحساب يدوي (من لوحة Supabase بعد موافقة المالك)؛ الفواتير والمدفوعات تبقى لأغراض المحاسبة.
+- ملف CI لم يُشغَّل على GitHub بعد (لا يوجد دفع للمستودع)؛ خطواته نفسها نُفّذت محليًا.
+

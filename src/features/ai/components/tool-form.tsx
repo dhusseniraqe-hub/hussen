@@ -155,7 +155,8 @@ export function ToolForm({
                   />
                   {f.max > 2000 && (
                     <span className="text-xs text-muted-foreground">
-                      {fmt(t.ai.fields.textHint, { n: formatNumber(f.max, locale) })} · {formatNumber(values[f.name]!.length, locale)}
+                      {fmt(t.ai.fields.textHint, { n: formatNumber(f.max, locale) })} ·{" "}
+                      {formatNumber(values[f.name]!.length, locale)}
                     </span>
                   )}
                 </>

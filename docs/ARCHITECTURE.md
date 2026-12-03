@@ -86,7 +86,7 @@ docs/                     # PRD, ARCHITECTURE, DATABASE, ROADMAP, SECURITY
 | Decision | Rationale |
 |---|---|
 | Next.js 16 App Router, Node runtime | Server Components + Server Actions keep secrets server-side; `proxy.ts` replaces `middleware.ts` in v16. |
-| `cacheComponents: false` (for now) | Nearly every route is per-user (session, locale cookie, RLS). Re-evaluate in Phase 7 with locale-segment routing. |
+| `cacheComponents: false` (for now) | Nearly every route is per-user (session, locale cookie, RLS). Re-evaluated in Phase 7: kept off — the nonce CSP makes every page dynamic anyway. |
 | Cookie-based i18n (no URL prefix) | Arabic default + RTL, simple sharing of links; `getLocale()` = cookie → Accept-Language → `ar`. Typed dictionaries; Kurdish scaffold falls back to Arabic until translated. |
 | Permissions in DB tables (`roles`, `permissions`, `role_permissions`, `user_roles`) | Admin-editable later, enforceable in RLS, mirrored in TS with a sync test. |
 | `office_id` on every operational table | Multi-tenancy later = add office membership UI + switcher; policies already filter by `current_office_id()`. |
@@ -94,6 +94,9 @@ docs/                     # PRD, ARCHITECTURE, DATABASE, ROADMAP, SECURITY
 | Payments append-only + idempotency keys | Prevents double posting; corrections are status transitions, full history in `audit_logs`. |
 | Self-hosted fonts (`@fontsource`) | No third-party font requests (privacy, CSP, offline PWA). |
 | Native `<select>` for forms | Accessible, mobile-friendly, RTL-safe. |
+| Nonce CSP in `proxy.ts` (Phase 7) | Per-request nonce + `strict-dynamic`; the root layout reads `x-nonce` so pages render dynamically (already true: per-user). |
+| Rate-limit counters in Postgres (Phase 7) | One fewer vendor than Redis; atomic `insert … on conflict` in an UNLOGGED table; memory fallback. |
+| Forms submit raw input (`inputResolver`) | Server actions are the single place where Zod transforms run. |
 
 ## 4. Request lifecycle (example: assign a role)
 
@@ -132,5 +135,5 @@ Domain events (`order.created`, `order.due_soon`, `order.overdue`, `payment.due`
 | Env | Database | Notes |
 |---|---|---|
 | Local | `supabase start` (Docker) or plain Postgres via `npm run test:db` | Seed data, MFA not enforced (seed setting). |
-| CI | Postgres 16 + pgvector service | Shim + migrations + RLS tests, build, Playwright. |
+| CI | GitHub Actions (`.github/workflows/ci.yml`): Postgres 17 + pgvector service; `supabase start` for the stack job | lint/types/format/unit/audit, DB tests, build + public E2E, full-stack E2E. |
 | Production | Supabase project + Vercel | Deploy only with owner approval. MFA enforced. |

@@ -2,6 +2,7 @@ import { PageHeader } from "@/components/states/page-header";
 import type { SessionContext } from "@/lib/auth/session";
 import { getI18n } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
+import { PrivacyCard } from "./components/privacy-card";
 import { ProfileForm } from "./components/profile-form";
 import { loadProfileOptions } from "./queries";
 
@@ -22,6 +23,9 @@ export async function ProfilePageView({ session, returnTo }: { session: SessionC
         mfaEnabled={mfaEnabled}
         mfaHref={`/auth/mfa?next=${encodeURIComponent(returnTo)}`}
       />
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <PrivacyCard deletionRequestedAt={session.profile.deletion_requested_at} />
+      </div>
     </>
   );
 }

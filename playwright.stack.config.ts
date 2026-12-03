@@ -29,6 +29,7 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(sb.API_URL ?? "")) {
   throw new Error("test:stack only runs against a LOCAL Supabase instance");
 }
 
+export const STACK_CRON_SECRET = "stack-e2e-cron-secret-not-a-real-one";
 const PORT = 3000; // matches auth.site_url / additional_redirect_urls in supabase/config.toml
 const baseURL = `http://localhost:${PORT}`;
 
@@ -67,6 +68,7 @@ export default defineConfig({
       AI_PROVIDER: "test",
       // production builds refuse the AI test adapter unless this flag is set AND Supabase is loopback
       BAHITH_E2E_STACK: "1",
+      CRON_SECRET: STACK_CRON_SECRET,
     },
   },
 });

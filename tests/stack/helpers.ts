@@ -47,7 +47,9 @@ export async function createStaff(role: string, fullName: string) {
   const db = admin();
   const { data: profile } = await db.from("profiles").select("office_id").eq("id", acc.id).single();
   const { data: r } = await db.from("roles").select("id").eq("code", role).single();
-  const { error } = await db.from("user_roles").insert({ user_id: acc.id, role_id: r!.id, office_id: profile!.office_id });
+  const { error } = await db
+    .from("user_roles")
+    .insert({ user_id: acc.id, role_id: r!.id, office_id: profile!.office_id });
   if (error) throw error;
   await db.from("profiles").update({ account_type: "staff" }).eq("id", acc.id);
   return acc;
@@ -58,7 +60,10 @@ export async function createStaff(role: string, fullName: string) {
 // ---------------------------------------------------------------------------
 type MailSummary = { ID: string; Subject: string };
 
-export async function latestEmailTo(address: string, timeoutMs = 20_000): Promise<{ subject: string; text: string; html: string }> {
+export async function latestEmailTo(
+  address: string,
+  timeoutMs = 20_000,
+): Promise<{ subject: string; text: string; html: string }> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const res = await fetch(`${STACK.mailpit}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`);

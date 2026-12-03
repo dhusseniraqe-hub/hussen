@@ -144,6 +144,17 @@ test.describe("security", () => {
     expect(sandbox.status()).toBe(404);
   });
 
+  test("health endpoint reports status without details; cron jobs need the cron secret", async ({ request }) => {
+    const health = await request.get("/api/health");
+    expect([200, 503]).toContain(health.status());
+    expect(Object.keys(await health.json()).sort()).toEqual(["database", "status", "time"]);
+    expect(health.headers()["cache-control"]).toContain("no-store");
+    expect((await request.get("/api/cron/expire-subscriptions")).status()).toBe(401);
+    const forged = await request.get("/api/cron/expire-subscriptions", { headers: { authorization: "Bearer guess" } });
+    expect(forged.status()).toBe(401);
+    expect((await request.get("/api/cron/drop-everything")).status()).toBe(404);
+  });
+
   test("reference export requires a session", async ({ request }) => {
     const res = await request.get("/api/references/export?format=bibtex", { maxRedirects: 0 });
     expect(res.status()).toBe(403);

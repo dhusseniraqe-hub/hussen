@@ -1730,12 +1730,14 @@ export type Database = {
       customer_statement: { Args: { p_customer_id: string }; Returns: { entry_date: string; kind: string; reference: string; description: string; debit: number; credit: number; balance: number }[] };
       dashboard_kpis: { Args: Record<PropertyKey, never>; Returns: Json };
       dashboard_revenue_series: { Args: { p_days?: number }; Returns: { day: string; revenue: number; expenses: number }[] };
+      expire_quotations: { Args: Record<PropertyKey, never>; Returns: number };
       expire_subscriptions: { Args: Record<PropertyKey, never>; Returns: number };
       generate_salaries: { Args: { p_period: unknown }; Returns: number };
       global_search: { Args: { p_query: string; p_limit?: number }; Returns: { kind: string; id: string; title: string; subtitle: string; href: string }[] };
       mark_all_notifications_read: { Args: Record<PropertyKey, never>; Returns: number };
       mark_order_messages_read: { Args: { p_order_id: string }; Returns: number };
       match_document_chunks: { Args: { p_document_id: string; p_query: string; p_query_embedding?: unknown; p_limit?: number }; Returns: { id: number; chunk_index: number; page_number: number; content: string; score: number }[] };
+      my_customer_records: { Args: Record<PropertyKey, never>; Returns: { id: string; customer_number: string; full_name: string; phone: string; whatsapp: string; email: string; specialization: string; academic_level: string; study_year: number; city: string; created_at: string }[] };
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] };
       my_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
       order_participants: { Args: { p_order_id: string }; Returns: { id: string; full_name: string; is_staff: boolean }[] };
@@ -1749,7 +1751,9 @@ export type Database = {
       portal_submit_payment: { Args: { p_order_id: string; p_amount: number; p_method: Database["public"]["Enums"]["payment_method"]; p_reference: string; p_document_id: string; p_idempotency_key: string }; Returns: string };
       portal_submit_request: { Args: { p_service_id: string; p_title: string; p_details: string; p_academic_level?: Database["public"]["Enums"]["academic_level"]; p_pages?: number; p_language?: string; p_due_date?: unknown; p_urgent?: boolean }; Returns: string };
       portal_submit_subscription_payment: { Args: { p_invoice_id: string; p_method: Database["public"]["Enums"]["payment_method"]; p_reference: string; p_document_id: string; p_idempotency_key: string }; Returns: string };
+      purge_rate_limits: { Args: Record<PropertyKey, never>; Returns: number };
       quote_service_price: { Args: { p_service_id: string; p_level?: Database["public"]["Enums"]["academic_level"]; p_units?: number; p_urgent?: boolean }; Returns: { pricing_unit: string; unit_price: number; units: number; min_price: number; urgent_multiplier: number; total: number }[] };
+      rate_limit_hit: { Args: { p_key: string; p_window_ms: number }; Returns: { count: number; reset_at: string }[] };
       record_search: { Args: { p_query_hash: string; p_providers: unknown }; Returns: Json };
       report_finance: { Args: { p_from: unknown; p_to: unknown }; Returns: Json };
       report_operations: { Args: { p_from: unknown; p_to: unknown }; Returns: Json };

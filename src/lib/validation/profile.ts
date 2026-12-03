@@ -2,9 +2,7 @@ import { z } from "zod";
 import { Constants } from "@/types/database";
 
 // disabled selects submit undefined
-const optionalUuid = z
-  .preprocess((v) => v ?? "", z.union([z.uuid(), z.literal("")]))
-  .transform((v) => v || null);
+const optionalUuid = z.preprocess((v) => v ?? "", z.union([z.uuid(), z.literal("")])).transform((v) => v || null);
 
 export const profileSchema = z.object({
   fullName: z.string().trim().min(3, "nameMin").max(120, "tooLong"),

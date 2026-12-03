@@ -96,7 +96,10 @@ test.describe("order journey: request → quotation → acceptance → receipt �
     await staffLogin(page, acc.email);
     const { data: p } = await admin().from("payments").select("payment_number").eq("order_id", orderId).single();
     await page.goto("/admin/payments");
-    const row = page.getByRole("row").filter({ hasText: p!.payment_number ?? "" }).first();
+    const row = page
+      .getByRole("row")
+      .filter({ hasText: p!.payment_number ?? "" })
+      .first();
     await row.getByRole("button", { name: "تأكيد" }).click();
     await expect(row.getByText("مؤكدة")).toBeVisible();
 

@@ -55,15 +55,17 @@ export function OrderChat({
     void markMessagesReadAction(orderId);
     return subscribeAsUser(
       (supabase) =>
-        supabase.channel(`order-chat:${orderId}`).on(
-          "postgres_changes",
-          { event: "INSERT", schema: "public", table: "messages", filter: `order_id=eq.${orderId}` },
-          (payload) => {
-            const m = payload.new as ChatMessage;
-            setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
-            if (m.sender_id !== currentUserId) void markMessagesReadAction(orderId);
-          },
-        ),
+        supabase
+          .channel(`order-chat:${orderId}`)
+          .on(
+            "postgres_changes",
+            { event: "INSERT", schema: "public", table: "messages", filter: `order_id=eq.${orderId}` },
+            (payload) => {
+              const m = payload.new as ChatMessage;
+              setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+              if (m.sender_id !== currentUserId) void markMessagesReadAction(orderId);
+            },
+          ),
       (status) => setLive(status === "SUBSCRIBED"),
     );
   }, [orderId, currentUserId]);

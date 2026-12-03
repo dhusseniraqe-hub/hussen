@@ -71,7 +71,11 @@ test.describe("every screen renders against the real stack", () => {
     await db.from("employees").insert({ full_name: "موظف للاختبار" });
     await db.from("research_sources").insert({ title: "Source for UI crawl (test data)" });
     const first = async (table: string) => {
-      const { data } = await db.from(table as "orders").select("id").order("created_at", { ascending: false }).limit(1);
+      const { data } = await db
+        .from(table as "orders")
+        .select("id")
+        .order("created_at", { ascending: false })
+        .limit(1);
       return data?.[0]?.id as string | undefined;
     };
     const params: Record<string, string | undefined> = {
@@ -102,7 +106,9 @@ test.describe("every screen renders against the real stack", () => {
       }
       await check(page, url, problems);
     }
-    console.log(`admin crawl: ${routes("admin").length - skipped.length} pages, skipped (no data): ${skipped.join(", ") || "none"}`);
+    console.log(
+      `admin crawl: ${routes("admin").length - skipped.length} pages, skipped (no data): ${skipped.join(", ") || "none"}`,
+    );
     expect(problems).toEqual([]);
   });
 

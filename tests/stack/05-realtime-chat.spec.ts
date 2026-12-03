@@ -47,6 +47,9 @@ test("order chat is live both ways (Supabase Realtime) and internal notes never 
   await expect(sp.getByText("أهلًا بك، سنبدأ غدًا.")).toBeVisible();
   await expect(sp.getByText("ملاحظة داخلية: تحقق من دليل الجامعة")).toHaveCount(0);
   // nor through the API
-  const { data: msgs } = await api.from("messages").select("body").eq("order_id", orderId as unknown as string);
+  const { data: msgs } = await api
+    .from("messages")
+    .select("body")
+    .eq("order_id", orderId as unknown as string);
   expect(msgs?.map((m) => m.body).sort()).toEqual(["أهلًا بك، سنبدأ غدًا.", "مرحبًا، متى يمكن البدء؟"].sort());
 });

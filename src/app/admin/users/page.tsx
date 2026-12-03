@@ -30,7 +30,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
   const sp = await searchParams;
   const q = (sp.q ?? "").slice(0, 80);
-  const filter = sp.filter === "staff" || sp.filter === "portal" ? sp.filter : "all";
+  const filter = sp.filter === "staff" || sp.filter === "portal" || sp.filter === "deletion" ? sp.filter : "all";
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
   const { rows, total } = await listUsers({ q, filter, page });
   const canManage = session.can("users.manage");
@@ -39,6 +39,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     { key: "all", label: t.common.all },
     { key: "staff", label: t.users.filterStaff },
     { key: "portal", label: t.users.filterPortal },
+    { key: "deletion", label: t.privacy.badge },
   ] as const;
 
   return (

@@ -48,16 +48,18 @@ export function NotificationBell({ userId, allHref }: { userId: string; allHref:
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
     return subscribeAsUser((supabase) =>
-      supabase.channel(`notifications:${userId}`).on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "notifications", filter: `recipient_id=eq.${userId}` },
-        (payload) => {
-          const n = payload.new as NotificationItem;
-          toast(notificationText(t, n.type, n.data, n.title));
-          void load();
-          router.refresh();
-        },
-      ),
+      supabase
+        .channel(`notifications:${userId}`)
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "notifications", filter: `recipient_id=eq.${userId}` },
+          (payload) => {
+            const n = payload.new as NotificationItem;
+            toast(notificationText(t, n.type, n.data, n.title));
+            void load();
+            router.refresh();
+          },
+        ),
     );
   }, [userId, load, router, t]);
 

@@ -26,7 +26,10 @@ test.describe("documents, chat with PDF (RAG) and AI tools — declared test ada
       ["Chapter 1: Introduction to water scarcity in the Tigris basin"],
       ["Chapter 3 Methods: a survey of 240 farmers in Basra province"],
     ]);
-    await page.getByRole("dialog").getByLabel("الملف", { exact: true }).setInputFiles({ name: "thesis.pdf", mimeType: "application/pdf", buffer: Buffer.from(pdf) });
+    await page
+      .getByRole("dialog")
+      .getByLabel("الملف", { exact: true })
+      .setInputFiles({ name: "thesis.pdf", mimeType: "application/pdf", buffer: Buffer.from(pdf) });
     await page.getByRole("dialog").getByRole("button", { name: "رفع ملف" }).click();
     await expect(page.getByText("thesis", { exact: false }).first()).toBeVisible();
 
@@ -38,7 +41,11 @@ test.describe("documents, chat with PDF (RAG) and AI tools — declared test ada
       .single();
     expect(doc).toMatchObject({ ai_status: "none", ai_processing_consent: false });
     documentId = doc!.id;
-    const { data: v } = await db.from("document_versions").select("id, storage_path").eq("document_id", documentId).single();
+    const { data: v } = await db
+      .from("document_versions")
+      .select("id, storage_path")
+      .eq("document_id", documentId)
+      .single();
     versionId = v!.id;
     expect(v!.storage_path).toContain(`/portal/${student.id}/`);
   });
@@ -100,7 +107,9 @@ test.describe("documents, chat with PDF (RAG) and AI tools — declared test ada
     const page = await studentPage(browser, student.email);
     await page.goto("/portal/ai/tools/summarize");
     await page.waitForLoadState("networkidle");
-    await page.getByLabel("النص").fill("هذه فقرة تجريبية عن شح المياه في حوض دجلة وتأثيره على الزراعة في البصرة. ".repeat(3));
+    await page
+      .getByLabel("النص")
+      .fill("هذه فقرة تجريبية عن شح المياه في حوض دجلة وتأثيره على الزراعة في البصرة. ".repeat(3));
     await page.getByRole("button", { name: "تشغيل" }).click();
     await expect(page.getByText("[TEST MODE — no AI model was called]")).toBeVisible();
     await page.goto("/portal/ai");
@@ -113,7 +122,11 @@ test.describe("documents, chat with PDF (RAG) and AI tools — declared test ada
     await page.waitForLoadState("networkidle");
     await page.getByRole("button", { name: "سحب الموافقة" }).click();
     const confirm = page.getByRole("alertdialog").or(page.getByRole("dialog"));
-    if (await confirm.count()) await confirm.getByRole("button", { name: /سحب الموافقة|تأكيد/ }).last().click();
+    if (await confirm.count())
+      await confirm
+        .getByRole("button", { name: /سحب الموافقة|تأكيد/ })
+        .last()
+        .click();
     await expect(page.getByText("تم سحب الموافقة وحذف البيانات المشتقة")).toBeVisible();
     const { count } = await admin()
       .from("document_chunks")
@@ -137,8 +150,16 @@ test.describe("subscriptions: paid plan activates only after the accountant conf
 
     await page.getByRole("button", { name: "ادفع بوصل تحويل" }).click();
     await page.getByRole("dialog").getByLabel("رقم العملية", { exact: true }).fill(`SUB-${Date.now()}`);
-    await page.getByRole("dialog").getByLabel(/صورة الوصل/).setInputFiles({ name: "r.png", mimeType: "image/png", buffer: PNG });
-    await page.getByRole("dialog").getByRole("button").filter({ hasText: /إرسال|ادفع/ }).last().click();
+    await page
+      .getByRole("dialog")
+      .getByLabel(/صورة الوصل/)
+      .setInputFiles({ name: "r.png", mimeType: "image/png", buffer: PNG });
+    await page
+      .getByRole("dialog")
+      .getByRole("button")
+      .filter({ hasText: /إرسال|ادفع/ })
+      .last()
+      .click();
     await expect(page.getByText("دفعتك بانتظار تأكيد المحاسب.")).toBeVisible();
     // still on the free plan until confirmation
     await expect(page.locator('[data-slot="card-title"]').first()).toContainText("مجاني");
@@ -155,7 +176,10 @@ test.describe("subscriptions: paid plan activates only after the accountant conf
     const ap = await (await browser.newContext()).newPage();
     await staffLogin(ap, acc.email);
     await ap.goto("/admin/payments");
-    const row = ap.getByRole("row").filter({ hasText: pay!.payment_number ?? "" }).first();
+    const row = ap
+      .getByRole("row")
+      .filter({ hasText: pay!.payment_number ?? "" })
+      .first();
     await row.getByRole("button", { name: "تأكيد" }).click();
     await expect(row.getByText("مؤكدة")).toBeVisible();
 

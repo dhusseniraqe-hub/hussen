@@ -72,7 +72,12 @@ test.describe("authentication against real Supabase Auth", () => {
     await expect(page).not.toHaveURL(/\/reset-password/);
     await page.context().clearCookies();
     await login(page, email, PASSWORD, { expectFailure: true }); // the old password no longer works
-    await expect(page.getByRole("alert").filter({ hasText: /غير صحيح|خاطئ/ }).first()).toBeVisible();
+    await expect(
+      page
+        .getByRole("alert")
+        .filter({ hasText: /غير صحيح|خاطئ/ })
+        .first(),
+    ).toBeVisible();
     await expect(page).toHaveURL(/\/login/);
     await login(page, email, fresh);
     await expect(page).toHaveURL(/\/portal/);

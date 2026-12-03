@@ -14,10 +14,10 @@ Threat model: student data (PII, academic work), office finances, and staff acco
 | Privilege escalation | Signup metadata can only choose `student|researcher`; profile guard trigger | tests |
 | Input validation | Zod schemas shared by client & server; DB CHECK constraints | `validation.test.ts` |
 | SQL injection | Parameterised supabase-js/PostgREST; RPCs in SQL with typed args; PostgREST filter chars stripped from free-text search | `validation.test.ts` |
-| XSS | React escaping; no `dangerouslySetInnerHTML`; CSP (`object-src 'none'`, `frame-ancestors 'none'`) | E2E headers test |
+| XSS | React escaping; no `dangerouslySetInnerHTML`; **per-request nonce CSP** (Phase 7): `script-src 'self' 'nonce-…' 'strict-dynamic'` — no `'unsafe-inline'` scripts in production; `object-src 'none'`, `frame-ancestors 'none'` | `csp.test.ts`, E2E (fresh nonce per request, every inline script carries it, zero CSP violations) |
 | CSRF | Server Actions' built-in Origin check; sign-out route requires same-origin `Origin` | E2E CSRF test |
 | Open redirect | `safeRedirectPath()` for every `next` param | unit + E2E |
-| Rate limiting | Login 5/min, register 3/10 min, reset 3/10 min, search 30/min, mutations 60/min (+ Supabase Auth limits) | `rate-limit.test.ts` |
+| Rate limiting | Login 5/min, register 3/10 min, reset 3/10 min, MFA 6/min, search 30/min, mutations 60/min, AI 10/min (+ Supabase Auth limits). **Shared across serverless instances** (Phase 7): counters in Postgres via `rate_limit_hit()` (service role only, UNLOGGED table); falls back to per-instance memory if the DB is unreachable — never to unlimited | `rate-limit.test.ts` (mocked RPC), DB test |
 | Secrets | Zod-validated env; service role only in `server-only` modules + ESLint import ban; `.env*` git-ignored | lint |
 | Audit logging | Triggers on 19 sensitive tables; `audit_logs` append-only (trigger + REVOKE) | `audit log` test |
 | Payments integrity | Idempotency keys, unique provider refs, immutable ledger, no delete, over-payment guard | `payments.test.ts` |
@@ -40,6 +40,9 @@ Threat model: student data (PII, academic work), office finances, and staff acco
 | AI keys | `ANTHROPIC_API_KEY`/`VOYAGE_API_KEY` read only in `server-only` modules; test adapter refused when `NODE_ENV=production` | unit + lint |
 | Subscription payments | Same ledger as orders (receipt/transfer, `payments.confirm`); activation happens in the DB trigger, never from the browser | DB tests |
 | Spreadsheet injection | CSV/XLSX exports prefix cells starting with `= + - @` | unit |
+| Scheduled jobs & health (Phase 7) | `/api/cron/[job]`: `Authorization: Bearer $CRON_SECRET`, compared as SHA-256 digests in constant time; disabled without a ≥16-char secret; only declared jobs. `/api/health` reveals DB reachability only | `ops.test.ts`, E2E, stack E2E |
+| Personal data (Phase 7) | Profile → *download my data*: JSON of the requester's own records read with **their** client (RLS) and filtered by ownership; staff-only notes excluded; `my_customer_records()` exposes only the caller's customer row. Deletion requests recorded in `profiles.deletion_requested_at`, listed to admins; erasure is a manual, owner-approved step. Ledger rows survive account erasure (link cleared, amounts immutable) | stack E2E `07-privacy`, DB tests |
+| Supply chain (Phase 7) | GitHub Actions CI on every PR; `npm audit --omit=dev --audit-level=high`; Dependabot (npm weekly, grouped; actions monthly) | CI |
 | Import safety | Size/row limits, server re-parses on commit (preview never trusted), per-entity permission, single atomic insert | unit |
 
 ## Planned controls (by phase)
@@ -47,10 +50,9 @@ Threat model: student data (PII, academic work), office finances, and staff acco
 | Control | Phase | Plan |
 |---|---|---|
 | Real gateway adapters | 6–7 | ZainCash / Qi Card / Vee Pay adapters on the `PaymentProvider` interface once merchant credentials exist (owner approval) |
-| Distributed rate limit | 7 | Shared store (Upstash/Redis) via `setRateLimitStore()` |
-| Nonce-based CSP | 7 | Remove `'unsafe-inline'` scripts |
-| Data export / deletion | 7 | `profiles.deletion_requested_at` → admin workflow; export JSON of own data; payments/audit retained per legal basis (anonymised actor) |
-| Dependency & secret scanning | 7 | Dependabot, `npm audit`, GitHub secret scanning |
+| GitHub secret scanning / push protection | 7 | Repository setting — enable in GitHub (not configurable from code) |
+| Automated erasure | later | Today erasure is manual (owner approval). A definer RPC that anonymises the customer record could follow |
+| `style-src` nonce | later | Inline styles are still allowed (Radix/next-themes set them); scripts are nonce-only |
 
 ## RBAC matrix
 
@@ -79,10 +81,24 @@ Threat model: student data (PII, academic work), office finances, and staff acco
 | subscriptions.manage | ✓ | ✓ | | | | |
 | portal.access, research.use, ai.use | | | | | | ✓ |
 
+## Phase 7 review findings (fixed)
+
+| Finding | Impact | Fix |
+|---|---|---|
+| Forms sent Zod-*transformed* values to server actions that parse again | Optional fields (dates, disabled selects) rejected → forms unusable for some inputs | `inputResolver` (raw values) everywhere + ESLint ban on the default resolver |
+| Realtime channels joined with the anon key (sign-in happens server-side) | Students received no live chat/notifications | `subscribeAsUser()` sets the user's JWT before subscribing |
+| `toLocaleString()` without locale | Hydration mismatch (#418) | `formatNumber(…, locale)` + ESLint rule |
+| Full-text retrieval ANDed every word of a question | Chat-with-PDF answered from page 1 instead of the relevant page | OR of meaningful lexemes, ranked (`question_tsquery`) |
+| 40 unindexed foreign keys | Seq scans on parent delete / RLS joins as data grows | Indexes + guard test |
+| Quotations expired only when a student answered | Stale "sent" offers | `expire_quotations()` + daily cron |
+| Payments guard rejected `ON DELETE SET NULL` | A student with any payment could not be deleted (erasure impossible) | Guard allows clearing the link once the profile is gone; ledger stays immutable |
+| In-memory rate limiter | Limits not shared between Vercel instances | Postgres-backed store |
+
 ## Operational rules
 
 - Never put `SUPABASE_SERVICE_ROLE_KEY` or any API key in `NEXT_PUBLIC_*` variables.
 - Production Supabase: enable leaked-password protection, email confirmation, TOTP MFA, SMTP with SPF/DKIM, and restrict redirect URLs to the production domain.
+- Set `CRON_SECRET` (≥ 32 random chars) in Vercel; never set `PAYMENTS_MODE=test`, `AI_PROVIDER=test` or `BAHITH_E2E_STACK` in production. Full runbook: [DEPLOYMENT.md](./DEPLOYMENT.md).
 - Keep `security.admin_mfa_required = true` in production (the dev seed sets it to `false`).
 - Bootstrap the first owner with `npm run bootstrap:admin -- <email>` from a trusted machine; rotate the service key if it is ever exposed.
 - No destructive operations or production deploys without the owner's explicit approval.

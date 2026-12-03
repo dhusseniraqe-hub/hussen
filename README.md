@@ -53,14 +53,15 @@ Sign in again → `/admin`. In development the seed disables mandatory MFA; turn
 | `npm run typecheck` | `tsc --noEmit` (strict) |
 | `npm test` | Unit tests (Vitest) |
 | `npm run test:db` | Starts a throwaway Postgres 16 + pgvector, applies shim + migrations + seed, runs RLS/isolation/payment tests. Needs local Postgres binaries, or set `DATABASE_URL_TEST` to an **empty** database. |
-| `npm run test:e2e` | Playwright against a production build (public pages, i18n, route protection, headers, forms) |
+| `npm run test:e2e` | Playwright against a production build (public pages, i18n, route protection, headers, CSP nonce, health/cron auth, forms) |
+| `npm run test:stack` | Full-stack Playwright against a **real local Supabase** (`npx supabase start` first): sign-up + email confirmation, MFA, password reset, order → quotation → payment journey, documents + AI (declared test adapter), every admin/portal page, realtime chat, cron/health, data export & deletion request |
 | `npm run build` | Production build |
 | `npm run check` | lint + typecheck + unit + db + build |
 | `npm run test:live` | Live tests against the real scholarly APIs (network required) |
 | `npm run db:types` | Regenerate `src/types/database.ts` from the migrations |
 | `npm run bootstrap:admin -- <email>` | Grant Super Admin to an existing user (service role, trusted machine only) |
 
-## What works (Phases 1–6)
+## What works (Phases 1–7)
 
 - Registration (student / researcher), email confirmation, login, logout, password reset.
 - TOTP MFA enrollment & verification; staff data access requires AAL2 **at the database level**.
@@ -80,16 +81,16 @@ Sign in again → `/admin`. In development the seed disables mandatory MFA; turn
 - **AI tools** (Claude via server-side adapter; declared test mode without a key): summarize, research questions, gap explorer, translation, proofreading, keywords, literature-review organizer, methodology, outline, reference checker; **chat with your PDF/DOCX** with page citations after explicit consent; DOI checks on every answer; per-plan monthly quotas and cost ledger.
 - **Subscriptions:** plans page, subscription invoices paid by transfer/receipt, automatic activation on confirmation, admin plan management, grants and AI usage report.
 - Public landing with live service catalog & plans.
+- **Phase 7:** nonce-based CSP, rate limits shared across instances (Postgres), daily cron jobs (subscription/quotation expiry), `/api/health`, personal data download + account deletion requests, CI (GitHub Actions) + Dependabot, deployment runbook.
 - Modules from later phases appear in the sidebar **disabled with their phase badge** — no fake buttons.
 
 ## Not yet verified here
 
-The automated suite runs against real PostgreSQL (RLS, triggers, payments, Phase 2 business rules) and a
-production build, but the app has not yet run against a live Supabase stack (Auth + PostgREST): the
-sign-in → MFA → admin journey and the Phase 2 screens' server actions are verified only through the
-database tests, type checks and visual previews. Run `npx supabase start` locally and click through
-once before going live. No live Claude call has been made here (no API key); set `ANTHROPIC_API_KEY` server-side to enable AI tools. Document uploads also need the Storage API, and malware scanning needs a real clamd (`MALWARE_SCANNER=clamav`).
+The full-stack suite (`npm run test:stack`) runs the app against a real local Supabase (Auth, PostgREST,
+Storage, Realtime, Mailpit). Still **not** exercised: a live Claude call (no API key here — AI runs through
+the declared test adapter), Voyage embeddings, real payment gateways (no merchant credentials), a real
+clamd, and a production Supabase/Vercel deployment.
 
 ## Deployment
 
-Vercel + Supabase. Set the env vars from `.env.example` in Vercel (service role key as a **server** variable), add the production URL to Supabase Auth redirect URLs, run `npx supabase db push`. **Production deploys require the owner's approval.**
+Vercel + Supabase (Frankfurt). Step-by-step runbook with env vars, Auth settings, cron jobs, smoke tests and rollback: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**. **Production deploys require the owner's approval.**

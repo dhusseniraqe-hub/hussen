@@ -304,6 +304,20 @@ const en: Dictionary = {
     changePassword: "Change password",
     selectPlaceholder: "Select…",
   },
+  privacy: {
+    title: "Your personal data",
+    subtitle: "Download a copy of your data or ask us to delete your account.",
+    export: "Download my data (JSON)",
+    requestDeletion: "Request account deletion",
+    requestConfirm:
+      "Your request goes to the administrators for review. Your personal data will be deleted; invoices and payments are kept for the period accounting law requires. You can withdraw the request until it is processed.",
+    requested: "Deletion request sent",
+    requestedOn: "You requested account deletion on {date}; it is under review.",
+    withdraw: "Withdraw deletion request",
+    withdrawConfirm: "Withdraw your account deletion request?",
+    withdrawn: "Deletion request withdrawn",
+    badge: "Deletion requested",
+  },
   portal: {
     title: "My account",
     welcome: "Hello {name} 👋",

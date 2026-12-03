@@ -109,6 +109,11 @@ export function UsersTable({
                 <Badge variant={u.is_active ? "secondary" : "destructive"}>
                   {u.is_active ? t.common.active : t.common.inactive}
                 </Badge>
+                {u.deletion_requested_at && (
+                  <Badge variant="destructive" className="ms-1" title={formatDate(u.deletion_requested_at, locale)}>
+                    {t.privacy.badge}
+                  </Badge>
+                )}
               </TableCell>
               <TableCell className="whitespace-nowrap text-muted-foreground">
                 {formatDate(u.created_at, locale)}

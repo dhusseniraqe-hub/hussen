@@ -14,12 +14,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useI18n } from "@/lib/i18n/client";
 import { todayInBaghdad } from "@/lib/i18n/dates";
-import {
-  EXPENSE_CATEGORIES,
-  expenseSchema,
-  MANUAL_METHODS,
-  type ExpenseInput,
-  } from "@/lib/validation/finance";
+import { EXPENSE_CATEGORIES, expenseSchema, MANUAL_METHODS, type ExpenseInput } from "@/lib/validation/finance";
 import { saveExpenseAction } from "../actions";
 
 export function ExpenseDialog({ expenseId, initial }: { expenseId?: string; initial?: ExpenseInput }) {
