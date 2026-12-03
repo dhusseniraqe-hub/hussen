@@ -51,7 +51,9 @@ export class DatabaseStore implements RateLimitStore {
         method: "POST",
         headers: {
           apikey: this.serviceKey,
-          authorization: `Bearer ${this.serviceKey}`,
+          // Legacy service_role keys are JWTs and also go in Authorization; new `sb_secret_…`
+          // keys must only be sent as `apikey` (the gateway rejects them as a Bearer token).
+          ...(this.serviceKey.startsWith("eyJ") ? { authorization: `Bearer ${this.serviceKey}` } : {}),
           "content-type": "application/json",
         },
         body: JSON.stringify({ p_key: key.slice(0, 300), p_window_ms: Math.round(windowMs) }),
