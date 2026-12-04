@@ -160,4 +160,52 @@ describe("ready-made research store", () => {
       await db.act({ kind: "anon" });
       expect((await db.tryQ("select public.portal_buy_ready_research($1)", [draft]))?.code).toBe("42501");
     }));
+
+  it("imported drafts may lack summary and price; publishing still requires file, summary and price", () =>
+    withTx(async (db) => {
+      const mgr = await db.createStaff("office_manager");
+      const doc = await officeFile(db, mgr);
+      await db.act(user(mgr, "aal2"));
+      const { id } = await db.one<{ id: string }>(
+        `insert into public.ready_research (title, document_id, autofill, created_by)
+         values ('مسودة مستوردة', $1, '{"sources": {"title": "document"}}', $2) returning id`,
+        [doc, mgr],
+      );
+      expect((await db.tryQ("update public.ready_research set is_published = true where id = $1", [id]))?.code).toBe(
+        "23514",
+      );
+      await db.q("update public.ready_research set summary = 'ملخص كافٍ للنشر' where id = $1", [id]);
+      expect((await db.tryQ("update public.ready_research set is_published = true where id = $1", [id]))?.code).toBe(
+        "23514",
+      );
+      await db.q("update public.ready_research set price = 15000, is_published = true where id = $1", [id]);
+      expect((await db.tryQ("update public.ready_research set summary = 'قصير' where id = $1", [id]))?.code).toBe(
+        "23514",
+      );
+      expect((await db.tryQ("update public.ready_research set autofill = '[1]' where id = $1", [id]))?.code).toBe(
+        "23514",
+      );
+    }));
+
+  it("AI auto-fill reservations: catalogue staff only, recorded in the usage ledger", () =>
+    withTx(async (db) => {
+      const s = await db.createUser();
+      await db.act(user(s));
+      expect((await db.tryQ("select public.ready_research_ai_begin('claude', 'm')"))?.code).toBe("42501");
+      const acc = await db.createStaff("accountant");
+      await db.act(user(acc, "aal2"));
+      expect((await db.tryQ("select public.ready_research_ai_begin('claude', 'm')"))?.code).toBe("42501");
+
+      const mgr = await db.createStaff("office_manager");
+      await db.act(user(mgr, "aal2"));
+      expect((await db.tryQ("select public.ready_research_ai_begin('bad provider!', 'm')"))?.code).toBe("22023");
+      const { id } = await db.one<{ id: string }>("select public.ready_research_ai_begin('claude', 'm') as id");
+      expect(id).not.toBeNull();
+      await db.act({ kind: "superuser" });
+      const row = await db.one<{ tool: string; status: string; profile_id: string }>(
+        "select tool, status, profile_id from public.ai_usage where id = $1",
+        [id],
+      );
+      expect(row).toEqual({ tool: "ready_research_autofill", status: "pending", profile_id: mgr });
+    }));
 });

@@ -46,3 +46,11 @@ export async function signDownloadUrl(path: string, fileName: string, seconds = 
   const { data } = await admin.storage.from("documents").createSignedUrl(path, seconds, { download: fileName });
   return data?.signedUrl ?? null;
 }
+
+/** Read a private object's bytes (server-side processing only, after the caller proved visibility via RLS). */
+export async function downloadObject(path: string): Promise<Uint8Array | null> {
+  const admin = createAdminClient();
+  const { data, error } = await admin.storage.from("documents").download(path);
+  if (error || !data) return null;
+  return new Uint8Array(await data.arrayBuffer());
+}

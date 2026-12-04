@@ -370,6 +370,11 @@ const en: Dictionary = {
       wordOnly: "The file must be a Word document (.docx).",
       fileRequired: "Upload a Word file before publishing.",
       paymentPending: "A payment on this invoice is awaiting confirmation.",
+      publishIncomplete: "Add the summary and price and upload the Word file before publishing.",
+      docxCorrupt: "The Word file could not be read. Make sure it is a valid .docx file.",
+      docxNoText: "The Word file has no readable text.",
+      fileNotClean: "The file has not passed the security scan yet.",
+      aiOfficeQuota: "The office has reached this month's limit of AI suggestions for ready-made research.",
     },
   },
   customers: {
@@ -1450,6 +1455,64 @@ const en: Dictionary = {
     integrity:
       "Ready-made research is for reading, learning and proper citation. Submitting it as your own work without attribution may break your university's rules; the user is responsible.",
     blocked: "The file is not available right now. Please contact the office.",
+    import: {
+      button: "Import from Word files",
+      title: "Import research from Word files",
+      subtitle:
+        "Upload one or more Word files. Each file becomes its own draft with the details read from it; review it, set the price and publish.",
+      files: "Word files (.docx)",
+      filesHint:
+        "Up to {n} files at a time. Read from each file: title, contents from headings, the abstract section if present, pages and language.",
+      defaultPrice: "Default price (IQD) — optional",
+      defaultPriceHint: "Applied to every imported item; you can change it per item later.",
+      useAI: "Suggest field, academic level and summary with AI",
+      aiNote:
+        "When enabled, the beginning of each paper's text (up to 24,000 characters) is sent to Anthropic's Claude to suggest these fields only. Details read from the file are not replaced, and every item stays a draft until you review it.",
+      aiDisabled:
+        "AI is not enabled on the server (requires ANTHROPIC_API_KEY in the hosting settings). Details will be read from the file only.",
+      aiTest: "Declared test mode: no model is called and no fields are filled by AI.",
+      start: "Start import",
+      tooMany: "Choose at most {n} files.",
+      noFiles: "Choose at least one Word file.",
+      notWord: "Not a Word file (.docx)",
+      tooLarge: "File is larger than allowed",
+      statuses: {
+        queued: "Queued",
+        uploading: "Uploading and scanning…",
+        reading: "Reading the file…",
+        ai: "Suggesting details…",
+        done: "Draft created",
+        failed: "Failed",
+      },
+      review: "Review",
+      missing: "Missing: {fields}",
+      aiFilled: "AI suggested: {fields}",
+      aiNothing: "AI suggested no new fields",
+      aiTestDone: "Test mode: no model was called",
+      aiError: "Suggestion failed: {error}",
+      doneAll: "Import finished. Review the drafts, then publish them.",
+    },
+    fieldNames: {
+      title: "Title",
+      field: "Field",
+      academicLevel: "Academic level",
+      language: "Language",
+      pages: "Pages",
+      summary: "Summary",
+      tableOfContents: "Contents",
+      price: "Price",
+    },
+    autofill: {
+      aiNotice: "Suggested by AI — review before publishing: {fields}",
+      fromDocument: "Read from the Word file: {fields}",
+      fromFileName: "The title was taken from the file name; edit it if needed.",
+      testMode: "The last suggestion ran in declared test mode (no model was called).",
+      suggest: "Suggest with AI",
+      suggestHint:
+        "Fills empty fields only (field, level, summary). Sends the beginning of the paper's text to Anthropic's Claude.",
+      nothing: "No new fields were filled.",
+      filled: "Filled: {fields}",
+    },
   },
 };
 

@@ -6,7 +6,11 @@ import { fail, ok, type ActionResult } from "@/lib/actions";
 import { authorize, dbFail, isAuthorized } from "@/lib/auth/guard";
 import { RATE_LIMITS, rateLimit } from "@/lib/security/rate-limit";
 import { fieldErrors } from "@/lib/validation/auth";
+import { suggestDetails } from "@/lib/ready-research/ai-suggest";
+import { DocxReadError, readDocxMeta } from "@/lib/ready-research/docx-meta";
+import { readOfficeWordFile } from "@/lib/ready-research/server-ops";
 import { READY_RESEARCH_MIME, readyResearchSchema, type ReadyResearchOutput } from "@/lib/validation/ready-research";
+import type { Json } from "@/types/database";
 
 const uuid = z.uuid();
 
@@ -82,10 +86,172 @@ export async function setReadyResearchPublishedAction(id: string, published: boo
   const auth = await authorize("services.manage");
   if (!isAuthorized(auth)) return auth;
   if (!uuid.safeParse(id).success) return fail("invalid");
+  if (published) {
+    const { data: row } = await auth.supabase
+      .from("ready_research")
+      .select("document_id, summary, price")
+      .eq("id", id)
+      .maybeSingle();
+    if (!row) return fail("notFound");
+    if (!row.document_id) return fail("fileRequired");
+    if (!row.summary || !row.price) return fail("publishIncomplete");
+  }
   const { error } = await auth.supabase.from("ready_research").update({ is_published: published }).eq("id", id);
-  if (error) return error.code === "23514" ? fail("fileRequired") : dbFail(error);
+  if (error) return error.code === "23514" ? fail("publishIncomplete") : dbFail(error);
   revalidate(id);
   return ok();
+}
+
+// ------------------------------------------------------------------ import from Word files
+type Source = "document" | "file_name" | "ai";
+type Autofill = { sources?: Record<string, Source>; ai?: { model: string; test_mode: boolean; at: string } };
+
+const importSchema = z.object({
+  documentId: uuid,
+  price: z
+    .union([z.string(), z.number(), z.null()])
+    .transform((v) => (v === null || v === "" ? null : Number(String(v).replace(/[,\s]/g, ""))))
+    .refine((v) => v === null || (Number.isFinite(v) && v > 0 && v <= 999_999_999), "number"),
+});
+
+function fileError(code: "notFound" | "wordOnly" | "scan" | "storage"): string {
+  return code === "storage" ? "docxCorrupt" : code === "scan" ? "fileNotClean" : code;
+}
+
+function readError(err: unknown): string {
+  return err instanceof DocxReadError ? (err.code === "no_text" ? "docxNoText" : "docxCorrupt") : "docxCorrupt";
+}
+
+/**
+ * Create a DRAFT from an uploaded Word file: details are read locally from the file
+ * (title, contents from headings, abstract section, pages, language). Nothing is sent
+ * anywhere in this step; missing values stay empty for review.
+ */
+export async function importReadyResearchAction(
+  raw: unknown,
+): Promise<ActionResult<{ id: string; title: string; missing: string[] }>> {
+  const auth = await authorize("services.manage");
+  if (!isAuthorized(auth)) return auth;
+  const parsed = importSchema.safeParse(raw);
+  if (!parsed.success) return fail("validation");
+  const limit = await rateLimit(`rr-import:${auth.session.userId}`, 120, 60 * 60 * 1000);
+  if (!limit.allowed) return fail("rateLimited");
+
+  const file = await readOfficeWordFile(auth.supabase, parsed.data.documentId);
+  if (!file.ok) return fail(fileError(file.error));
+  let meta;
+  try {
+    meta = await readDocxMeta(file.bytes);
+  } catch (err) {
+    return fail(readError(err));
+  }
+
+  const fallbackTitle = file.fileName
+    .replace(/\.docx$/i, "")
+    .replace(/[_]+/g, " ")
+    .trim()
+    .slice(0, 300);
+  const title = meta.title ?? (fallbackTitle.length >= 3 ? fallbackTitle : `${fallbackTitle} — Word`);
+  const sources: Record<string, Source> = { title: meta.title ? "document" : "file_name", language: "document" };
+  if (meta.summary) sources.summary = "document";
+  if (meta.tableOfContents) sources.tableOfContents = "document";
+  if (meta.pages) sources.pages = "document";
+
+  const { data, error } = await auth.supabase
+    .from("ready_research")
+    .insert({
+      title,
+      language: meta.language,
+      pages: meta.pages,
+      summary: meta.summary,
+      table_of_contents: meta.tableOfContents,
+      price: parsed.data.price,
+      document_id: parsed.data.documentId,
+      created_by: auth.session.userId,
+      autofill: { sources } as Json,
+    })
+    .select("id")
+    .single();
+  if (error || !data) return dbFail(error);
+  revalidate(data.id);
+  const missing = [!meta.summary && "summary", !parsed.data.price && "price"].filter(Boolean) as string[];
+  return ok({ id: data.id, title, missing });
+}
+
+/**
+ * Ask the configured AI provider to suggest the field, level and (when the file has no
+ * abstract) a summary. Sends the beginning of the office's own research text to the
+ * provider. Fills only empty values (and a title taken from the file name); never
+ * overwrites what staff wrote. The item stays a draft.
+ */
+export async function autofillReadyResearchAIAction(
+  id: string,
+): Promise<ActionResult<{ filled: string[]; testMode: boolean }>> {
+  const auth = await authorize("services.manage");
+  if (!isAuthorized(auth)) return auth;
+  if (!uuid.safeParse(id).success) return fail("invalid");
+  const limit = await rateLimit(`rr-ai:${auth.session.userId}`, 120, 60 * 60 * 1000);
+  if (!limit.allowed) return fail("rateLimited");
+
+  const { data: item } = await auth.supabase
+    .from("ready_research")
+    .select("id, title, field, academic_level, summary, document_id, autofill")
+    .eq("id", id)
+    .maybeSingle();
+  if (!item) return fail("notFound");
+  if (!item.document_id) return fail("fileRequired");
+
+  const file = await readOfficeWordFile(auth.supabase, item.document_id);
+  if (!file.ok) return fail(fileError(file.error));
+  let meta;
+  try {
+    meta = await readDocxMeta(file.bytes);
+  } catch (err) {
+    return fail(readError(err));
+  }
+
+  const res = await suggestDetails(auth.supabase, meta);
+  if (!res.ok) return fail(res.error === "aiQuota" ? "aiOfficeQuota" : res.error);
+
+  const autofill = (item.autofill ?? {}) as Autofill;
+  const sources = { ...(autofill.sources ?? {}) };
+  const patch: { title?: string; field?: string; academic_level?: never; summary?: string } = {};
+  const filled: string[] = [];
+  const s = res.suggestion;
+  if (s) {
+    if (s.title && sources.title === "file_name") {
+      patch.title = s.title;
+      sources.title = "ai";
+      filled.push("title");
+    }
+    if (s.field && !item.field) {
+      patch.field = s.field;
+      sources.field = "ai";
+      filled.push("field");
+    }
+    if (s.academicLevel && !item.academic_level) {
+      patch.academic_level = s.academicLevel as never;
+      sources.academicLevel = "ai";
+      filled.push("academicLevel");
+    }
+    if (s.summary && !item.summary) {
+      patch.summary = s.summary;
+      sources.summary = "ai";
+      filled.push("summary");
+    }
+  }
+  const next: Autofill = {
+    ...autofill,
+    sources,
+    ai: { model: res.model, test_mode: res.testMode, at: new Date().toISOString() },
+  };
+  const { error } = await auth.supabase
+    .from("ready_research")
+    .update({ ...patch, autofill: next as Json })
+    .eq("id", id);
+  if (error) return dbFail(error);
+  revalidate(id);
+  return ok({ filled, testMode: res.testMode });
 }
 
 // ------------------------------------------------------------------ portal

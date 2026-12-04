@@ -169,7 +169,7 @@ export default async function LandingPage() {
               {catalog.ready.map((item) => (
                 <ReadyResearchCard
                   key={item.id}
-                  item={item}
+                  item={{ ...item, summary: item.summary ?? "", price: Number(item.price ?? 0) }}
                   href={`/ready-research/${item.id}`}
                   t={t}
                   locale={locale}
