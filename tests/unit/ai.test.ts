@@ -110,6 +110,12 @@ describe("configuration", () => {
     vi.stubEnv("AI_PROVIDER", "claude");
     vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");
     expect(aiConfig()).toMatchObject({ mode: "claude", model: "claude-opus-5-5" });
+    // a key pasted with spaces, quotes or a trailing newline still works
+    vi.stubEnv("AI_PROVIDER", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", ' "sk-ant-abc123"\n');
+    expect(aiConfig()).toMatchObject({ mode: "claude", apiKey: "sk-ant-abc123" });
+    vi.stubEnv("ANTHROPIC_API_KEY", "  ");
+    expect(aiConfig().mode).toBe("disabled");
   });
 
   it("the declared test adapter labels itself and quotes only supplied sources", async () => {
