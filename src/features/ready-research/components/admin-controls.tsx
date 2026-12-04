@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { toast } from "sonner";
@@ -9,7 +9,12 @@ import { useActionForm, useOpsError } from "@/components/forms/use-action-form";
 import { Button } from "@/components/ui/button";
 import { DocumentUploader } from "@/features/documents/components/document-uploader";
 import { useI18n } from "@/lib/i18n/client";
-import { attachReadyResearchFileAction, setReadyResearchPublishedAction } from "../actions";
+import { fmt } from "@/lib/i18n/format";
+import {
+  attachReadyResearchFileAction,
+  autofillReadyResearchAIAction,
+  setReadyResearchPublishedAction,
+} from "../actions";
 
 /** Upload a new Word file (or a new version of the current one) and link it to the item. */
 export function ReadyResearchFileUpload({
@@ -59,6 +64,36 @@ export function PublishToggle({ itemId, published }: { itemId: string; published
       >
         {published ? <EyeOff /> : <Eye />} {published ? t.readyResearch.unpublish : t.readyResearch.publish}
       </Button>
+      <FormError message={error} />
+    </div>
+  );
+}
+
+/** Fill the empty field / level / summary from the attached Word file with the configured AI provider. */
+export function AISuggestButton({ itemId }: { itemId: string }) {
+  const { t } = useI18n();
+  const af = t.readyResearch.autofill;
+  const names = t.readyResearch.fieldNames as Record<string, string>;
+  const { pending, error, run } = useActionForm();
+  return (
+    <div className="grid gap-1">
+      <Button
+        variant="outline"
+        disabled={pending}
+        onClick={() =>
+          run(() => autofillReadyResearchAIAction(itemId), {
+            onSuccess: (d) => {
+              if (d?.testMode) toast.info(t.readyResearch.import.aiTestDone);
+              else if (d?.filled.length)
+                toast.success(fmt(af.filled, { fields: d.filled.map((f) => names[f] ?? f).join("، ") }));
+              else toast.info(af.nothing);
+            },
+          })
+        }
+      >
+        <Sparkles /> {af.suggest}
+      </Button>
+      <p className="text-xs text-muted-foreground">{af.suggestHint}</p>
       <FormError message={error} />
     </div>
   );

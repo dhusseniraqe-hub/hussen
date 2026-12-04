@@ -1124,14 +1124,15 @@ export type Database = {
           academic_level: Database["public"]["Enums"]["academic_level"] | null;
           language: string;
           pages: number | null;
-          summary: string;
+          summary: string | null;
           table_of_contents: string | null;
-          price: number;
+          price: number | null;
           document_id: string | null;
           is_published: boolean;
           created_by: string | null;
           created_at: string;
           updated_at: string;
+          autofill: Json | null;
         };
         Insert: {
           id?: string;
@@ -1141,14 +1142,15 @@ export type Database = {
           academic_level?: Database["public"]["Enums"]["academic_level"] | null;
           language?: string;
           pages?: number | null;
-          summary: string;
+          summary?: string | null;
           table_of_contents?: string | null;
-          price: number;
+          price?: number | null;
           document_id?: string | null;
           is_published?: boolean;
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          autofill?: Json | null;
         };
         Update: {
           id?: string;
@@ -1158,14 +1160,15 @@ export type Database = {
           academic_level?: Database["public"]["Enums"]["academic_level"] | null;
           language?: string;
           pages?: number | null;
-          summary?: string;
+          summary?: string | null;
           table_of_contents?: string | null;
-          price?: number;
+          price?: number | null;
           document_id?: string | null;
           is_published?: boolean;
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          autofill?: Json | null;
         };
         Relationships: [];
       };
@@ -1843,6 +1846,7 @@ export type Database = {
       purge_rate_limits: { Args: Record<PropertyKey, never>; Returns: number };
       quote_service_price: { Args: { p_service_id: string; p_level?: Database["public"]["Enums"]["academic_level"]; p_units?: number; p_urgent?: boolean }; Returns: { pricing_unit: string; unit_price: number; units: number; min_price: number; urgent_multiplier: number; total: number }[] };
       rate_limit_hit: { Args: { p_key: string; p_window_ms: number }; Returns: { count: number; reset_at: string }[] };
+      ready_research_ai_begin: { Args: { p_provider: string; p_model: string }; Returns: number };
       ready_research_file: { Args: { p_id: string }; Returns: { version_id: string; storage_path: string; file_name: string; scan_status: Database["public"]["Enums"]["scan_status"] }[] };
       record_search: { Args: { p_query_hash: string; p_providers: unknown }; Returns: Json };
       report_finance: { Args: { p_from: unknown; p_to: unknown }; Returns: Json };

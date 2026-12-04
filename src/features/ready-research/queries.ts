@@ -4,6 +4,12 @@ import { createClient } from "@/lib/supabase/server";
 const PUBLIC_COLUMNS =
   "id, title, field, academic_level, language, pages, summary, table_of_contents, price, created_at" as const;
 
+type PublicRow = { summary: string | null; price: number | null };
+/** Published rows always have a summary and price (DB check); narrow the types for the UI. */
+function published<T extends PublicRow>(r: T): T & { summary: string; price: number } {
+  return { ...r, summary: r.summary ?? "", price: Number(r.price ?? 0) };
+}
+
 /** Published catalogue (anyone). Never blocks a public page on a slow backend. */
 export async function listPublishedReadyResearch(opts: { q?: string; limit?: number } = {}) {
   try {
@@ -18,7 +24,7 @@ export async function listPublishedReadyResearch(opts: { q?: string; limit?: num
     const q = opts.q?.trim().replace(/[%_,()]/g, " ");
     if (q) query = query.or(`title.ilike.%${q}%,field.ilike.%${q}%`);
     const { data } = await query;
-    return data ?? [];
+    return (data ?? []).map(published);
   } catch {
     return [];
   }
@@ -32,7 +38,7 @@ export async function getPublishedReadyResearch(id: string) {
     .eq("id", id)
     .eq("is_published", true)
     .maybeSingle();
-  return data;
+  return data ? published(data) : null;
 }
 
 /** Signed-in student's state for one item: owned, or an open invoice (with pending payments). */

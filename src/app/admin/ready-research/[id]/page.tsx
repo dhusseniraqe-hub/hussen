@@ -7,9 +7,14 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { PublishToggle, ReadyResearchFileUpload } from "@/features/ready-research/components/admin-controls";
+import {
+  AISuggestButton,
+  PublishToggle,
+  ReadyResearchFileUpload,
+} from "@/features/ready-research/components/admin-controls";
 import { ReadyResearchForm } from "@/features/ready-research/components/item-form";
 import { getReadyResearchAdmin } from "@/features/ready-research/queries";
+import { aiStatus } from "@/lib/ai";
 import { requireStaff } from "@/lib/auth/session";
 import { fmt, formatNumber } from "@/lib/i18n/format";
 import { getI18n } from "@/lib/i18n/server";
@@ -29,6 +34,20 @@ export default async function ReadyResearchAdminItemPage({ params }: { params: P
   if (!data) notFound();
   const { item, file, sales } = data;
   const rr = t.readyResearch;
+  const names = rr.fieldNames as Record<string, string>;
+  const autofill = (item.autofill ?? {}) as {
+    sources?: Record<string, "document" | "file_name" | "ai">;
+    ai?: { test_mode?: boolean };
+  };
+  const sources = Object.entries(autofill.sources ?? {});
+  const bySource = (s: string) =>
+    sources
+      .filter(([, v]) => v === s)
+      .map(([k]) => names[k] ?? k)
+      .join("، ");
+  const fromAI = bySource("ai");
+  const fromDoc = bySource("document");
+  const ai = aiStatus();
 
   return (
     <div className="grid gap-6">
@@ -46,8 +65,19 @@ export default async function ReadyResearchAdminItemPage({ params }: { params: P
           <CardHeader>
             <CardTitle>{rr.details}</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="grid gap-4">
+            {(fromAI || fromDoc || autofill.sources?.title === "file_name" || autofill.ai?.test_mode) && (
+              <Alert variant={fromAI ? "warning" : "default"}>
+                <AlertDescription className="grid gap-1">
+                  {fromAI && <span className="font-medium">{fmt(rr.autofill.aiNotice, { fields: fromAI })}</span>}
+                  {fromDoc && <span>{fmt(rr.autofill.fromDocument, { fields: fromDoc })}</span>}
+                  {autofill.sources?.title === "file_name" && <span>{rr.autofill.fromFileName}</span>}
+                  {autofill.ai?.test_mode && <span>{rr.autofill.testMode}</span>}
+                </AlertDescription>
+              </Alert>
+            )}
             <ReadyResearchForm
+              key={item.updated_at}
               itemId={item.id}
               initial={{
                 title: item.title,
@@ -55,9 +85,9 @@ export default async function ReadyResearchAdminItemPage({ params }: { params: P
                 academicLevel: item.academic_level ?? "",
                 language: item.language as "ar",
                 pages: item.pages?.toString() ?? "",
-                summary: item.summary,
+                summary: item.summary ?? "",
                 tableOfContents: item.table_of_contents ?? "",
-                price: String(item.price),
+                price: item.price == null ? "" : String(item.price),
               }}
             />
           </CardContent>
@@ -91,6 +121,7 @@ export default async function ReadyResearchAdminItemPage({ params }: { params: P
                 </Button>
               )}
             </div>
+            {file && ai !== "disabled" && <AISuggestButton itemId={item.id} />}
             <PublishToggle itemId={item.id} published={item.is_published} />
           </CardContent>
         </Card>

@@ -1,4 +1,4 @@
-import { BookCopy, Plus } from "lucide-react";
+import { BookCopy, FileUp, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/states/empty-state";
@@ -32,11 +32,20 @@ export default async function ReadyResearchAdminPage() {
         description={rr.adminSubtitle}
         actions={
           session.can("services.manage") && (
-            <Button asChild>
-              <Link href="/admin/ready-research/new">
-                <Plus /> {rr.new}
-              </Link>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {session.can("documents.write") && (
+                <Button asChild>
+                  <Link href="/admin/ready-research/import">
+                    <FileUp /> {rr.import.button}
+                  </Link>
+                </Button>
+              )}
+              <Button asChild variant="outline">
+                <Link href="/admin/ready-research/new">
+                  <Plus /> {rr.new}
+                </Link>
+              </Button>
+            </div>
           )
         }
       />
@@ -66,7 +75,9 @@ export default async function ReadyResearchAdminPage() {
                     </TableCell>
                     <TableCell>{r.field ?? "—"}</TableCell>
                     <TableCell>{r.pages ? formatNumber(r.pages, locale) : "—"}</TableCell>
-                    <TableCell className="whitespace-nowrap">{formatMoney(r.price, locale)}</TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {r.price == null ? "—" : formatMoney(r.price, locale)}
+                    </TableCell>
                     <TableCell>{formatNumber(r.sales, locale)}</TableCell>
                     <TableCell className="flex flex-wrap gap-1">
                       <Badge variant={r.is_published ? "secondary" : "muted"}>
