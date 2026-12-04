@@ -5,8 +5,10 @@ import { z } from "zod";
  * server-side in prompts.ts. Inputs are validated with these schemas on the server.
  */
 export const MAX_TEXT = 30_000;
+/** Shortest text worth summarising, proofreading or mining for keywords. Translation accepts any non-empty text. */
+export const MIN_TEXT = 20;
 
-const text = (max = MAX_TEXT) => z.string().trim().min(20).max(max);
+const text = (max = MAX_TEXT, min = MIN_TEXT) => z.string().trim().min(min).max(max);
 const short = (max = 500) => z.string().trim().min(3).max(max);
 export const outputLanguage = z.enum(["ar", "en"]);
 const level = z.enum(["bachelor", "master", "phd", "other"]);
@@ -16,7 +18,7 @@ export const AI_TOOL_SCHEMAS = {
   research_questions: z.object({ topic: short(), field: short(200), level, language: outputLanguage }),
   gap_explorer: z.object({ topic: short(300), language: outputLanguage }),
   translate: z
-    .object({ text: text(), from: z.enum(["ar", "en", "ku"]), to: z.enum(["ar", "en", "ku"]) })
+    .object({ text: text(MAX_TEXT, 1), from: z.enum(["ar", "en", "ku"]), to: z.enum(["ar", "en", "ku"]) })
     .refine((v) => v.from !== v.to, { path: ["to"], message: "same" }),
   proofread: z.object({ text: text(), language: z.enum(["ar", "en"]) }),
   keywords: z.object({ text: text(8000), language: outputLanguage }),

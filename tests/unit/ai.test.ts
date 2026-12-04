@@ -131,6 +131,10 @@ describe("tool inputs and prompts", () => {
   it("validates inputs", () => {
     expect(AI_TOOL_SCHEMAS.translate.safeParse({ text: "x".repeat(30), from: "ar", to: "ar" }).success).toBe(false);
     expect(AI_TOOL_SCHEMAS.translate.safeParse({ text: "x".repeat(30), from: "ar", to: "en" }).success).toBe(true);
+    // short phrases can be translated; empty text cannot; other text tools keep their minimum
+    expect(AI_TOOL_SCHEMAS.translate.safeParse({ text: "هل انت هنا ؟", from: "ar", to: "en" }).success).toBe(true);
+    expect(AI_TOOL_SCHEMAS.translate.safeParse({ text: "   ", from: "ar", to: "en" }).success).toBe(false);
+    expect(AI_TOOL_SCHEMAS.summarize.safeParse({ text: "قصير", length: "short", language: "ar" }).success).toBe(false);
     expect(AI_TOOL_SCHEMAS.summarize.safeParse({ text: "short", length: "short", language: "ar" }).success).toBe(false);
     expect(
       AI_TOOL_SCHEMAS.summarize.safeParse({ text: "x".repeat(30_001), length: "short", language: "ar" }).success,
