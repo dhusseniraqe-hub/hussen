@@ -1,0 +1,11 @@
+# Netlify (alternative to Vercel, e.g. where Vercel's phone verification is unavailable).
+# Next.js is detected automatically (OpenNext adapter): server rendering, server actions,
+# route handlers and src/proxy.ts all run as Netlify Functions. Secrets go in
+# Site configuration → Environment variables, never in this file.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"

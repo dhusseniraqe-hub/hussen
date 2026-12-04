@@ -87,3 +87,13 @@
 
 - App: Vercel → Deployments → *Promote* the previous deployment (instant).
 - Database: migrations are forward-only. Fix forward with a new migration. For data loss, restore with PITR into a new project and switch the env vars (🔒).
+
+## Appendix: Netlify instead of Vercel
+
+Vercel requires SMS verification, which is not available in some countries (Iraq included). Netlify works the same way for this app:
+
+1. Netlify → **Import from Git** → GitHub → `hussen`. `netlify.toml` sets the build (`npm run build`, Node 22).
+2. **Environment variables:** the same as in the Vercel table above, in *Site configuration → Environment variables*. Mark `SUPABASE_SERVICE_ROLE_KEY` as a secret.
+3. **Scheduled jobs:** `vercel.json` crons do not run on Netlify. Run `supabase/cron.sql` once in the Supabase SQL Editor instead. It uses pg_cron inside the database, so no `CRON_SECRET` is needed.
+4. Supabase Auth: set the Site URL and Redirect URLs to the Netlify address (`https://<name>.netlify.app`, then the custom domain).
+
