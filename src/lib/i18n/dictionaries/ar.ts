@@ -1188,6 +1188,8 @@ const ar = {
       kind: "نوع العمل",
       kinds: { thesis: "رسالة / أطروحة", paper: "بحث", report: "تقرير", proposal: "خطة بحث" },
       textHint: "حتى {n} حرف",
+      textHintRange: "من {min} إلى {n} حرف",
+      textTooShort: "النص قصير جدًا لهذه الأداة: اكتب {min} حرفًا على الأقل.",
     },
     tools: {
       summarize: { title: "تلخيص النصوص الأكاديمية", body: "ملخص دقيق لا يضيف معلومات غير موجودة في النص." },

@@ -1222,6 +1222,8 @@ const en: Dictionary = {
         proposal: "Research proposal",
       },
       textHint: "Up to {n} characters",
+      textHintRange: "{min} to {n} characters",
+      textTooShort: "The text is too short for this tool: write at least {min} characters.",
     },
     tools: {
       summarize: { title: "Academic summariser", body: "Faithful summaries that add nothing that is not in the text." },

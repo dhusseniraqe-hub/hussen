@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { MAX_TEXT, type AIToolId } from "@/lib/ai/tool-defs";
+import { MAX_TEXT, MIN_TEXT, type AIToolId } from "@/lib/ai/tool-defs";
 import { useI18n } from "@/lib/i18n/client";
 import { fmt, formatNumber } from "@/lib/i18n/format";
 import { runToolAction, type AIAnswer } from "../actions";
@@ -21,6 +21,8 @@ type FieldSpec =
       kind: "textarea";
       label: "text" | "focus" | "objective" | "constraints";
       max: number;
+      /** Minimum characters (after trimming) when the field is required; mirrors tool-defs. */
+      min?: number;
       required?: boolean;
     }
   | { name: string; kind: "input"; label: "topic" | "field" | "title"; max: number }
@@ -37,7 +39,7 @@ const lang: FieldSpec = { name: "language", kind: "select", label: "language", o
 
 const FORMS: Record<AIToolId, FieldSpec[]> = {
   summarize: [
-    { name: "text", kind: "textarea", label: "text", max: MAX_TEXT, required: true },
+    { name: "text", kind: "textarea", label: "text", max: MAX_TEXT, min: MIN_TEXT, required: true },
     { name: "length", kind: "select", label: "length", options: ["short", "medium", "detailed"] },
     lang,
   ],
@@ -54,10 +56,10 @@ const FORMS: Record<AIToolId, FieldSpec[]> = {
     { name: "to", kind: "select", label: "to", options: ["en", "ar", "ku"] },
   ],
   proofread: [
-    { name: "text", kind: "textarea", label: "text", max: MAX_TEXT, required: true },
+    { name: "text", kind: "textarea", label: "text", max: MAX_TEXT, min: MIN_TEXT, required: true },
     { name: "language", kind: "select", label: "language", options: LANG },
   ],
-  keywords: [{ name: "text", kind: "textarea", label: "text", max: 8000, required: true }, lang],
+  keywords: [{ name: "text", kind: "textarea", label: "text", max: 8000, min: MIN_TEXT, required: true }, lang],
   literature_review: [
     { name: "projectId", kind: "select", label: "project", options: [] },
     { name: "focus", kind: "textarea", label: "focus", max: 500 },
@@ -125,6 +127,13 @@ export function ToolForm({
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    // Say exactly what is wrong instead of a generic "fix the highlighted fields".
+    for (const f of spec) {
+      if (f.kind !== "textarea" || !f.required) continue;
+      const n = values[f.name]!.trim().length;
+      if (n === 0) return setError(t.validation.required);
+      if (f.min && n < f.min) return setError(fmt(t.ai.fields.textTooShort, { min: formatNumber(f.min, locale) }));
+    }
     startTransition(async () => {
       const res = await runToolAction({ tool, input: values });
       if (!res.ok || !res.data) return setError(opsError(res.ok ? "aiFailed" : res.error));
@@ -155,8 +164,13 @@ export function ToolForm({
                   />
                   {f.max > 2000 && (
                     <span className="text-xs text-muted-foreground">
-                      {fmt(t.ai.fields.textHint, { n: formatNumber(f.max, locale) })} ·{" "}
-                      {formatNumber(values[f.name]!.length, locale)}
+                      {f.min && f.min > 1
+                        ? fmt(t.ai.fields.textHintRange, {
+                            min: formatNumber(f.min, locale),
+                            n: formatNumber(f.max, locale),
+                          })
+                        : fmt(t.ai.fields.textHint, { n: formatNumber(f.max, locale) })}{" "}
+                      · {formatNumber(values[f.name]!.length, locale)}
                     </span>
                   )}
                 </>
