@@ -6,6 +6,7 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ReadyResearchCard } from "@/features/ready-research/components/item-card";
 import { getSession, homeFor } from "@/lib/auth/session";
 import { fmt, formatMoney, formatNumber } from "@/lib/i18n/format";
 import { getI18n } from "@/lib/i18n/server";
@@ -18,7 +19,7 @@ async function loadCatalog() {
     const supabase = await createClient();
     // Public page: never let a slow/unavailable backend block rendering (postgrest-js retries GETs).
     const signal = AbortSignal.timeout(2500);
-    const [services, plans] = await Promise.all([
+    const [services, plans, ready] = await Promise.all([
       supabase
         .from("services")
         .select("id, name_ar, name_en, description_ar, description_en, base_price, pricing_unit")
@@ -33,10 +34,17 @@ async function loadCatalog() {
         .eq("is_active", true)
         .order("sort_order")
         .abortSignal(signal),
+      supabase
+        .from("ready_research")
+        .select("id, title, field, academic_level, language, pages, summary, price")
+        .eq("is_published", true)
+        .order("created_at", { ascending: false })
+        .limit(3)
+        .abortSignal(signal),
     ]);
-    return { services: services.data ?? [], plans: plans.data ?? [] };
+    return { services: services.data ?? [], plans: plans.data ?? [], ready: ready.data ?? [] };
   } catch {
-    return { services: [], plans: [] };
+    return { services: [], plans: [], ready: [] };
   }
 }
 
@@ -143,6 +151,33 @@ export default async function LandingPage() {
             )}
           </div>
         </section>
+
+        {catalog.ready.length > 0 && (
+          <section className="mx-auto max-w-6xl px-4 py-16" aria-labelledby="ready-title">
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
+              <div className="grid gap-1">
+                <h2 id="ready-title" className="text-2xl font-bold">
+                  {t.readyResearch.title}
+                </h2>
+                <p className="text-muted-foreground">{t.readyResearch.subtitle}</p>
+              </div>
+              <Button asChild variant="outline">
+                <Link href="/ready-research">{t.readyResearch.viewAll}</Link>
+              </Button>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {catalog.ready.map((item) => (
+                <ReadyResearchCard
+                  key={item.id}
+                  item={item}
+                  href={`/ready-research/${item.id}`}
+                  t={t}
+                  locale={locale}
+                />
+              ))}
+            </div>
+          </section>
+        )}
 
         {catalog.plans.length > 0 && (
           <section className="mx-auto max-w-6xl px-4 py-16" aria-labelledby="plans-title">

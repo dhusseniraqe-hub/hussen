@@ -70,6 +70,9 @@ test.describe("every screen renders against the real stack", () => {
 
     await db.from("employees").insert({ full_name: "موظف للاختبار" });
     await db.from("research_sources").insert({ title: "Source for UI crawl (test data)" });
+    await db
+      .from("ready_research")
+      .insert({ title: "بحث جاهز لاختبار الواجهات", summary: "ملخص بحث جاهز لاختبار صفحات الإدارة.", price: 10000 });
     const first = async (table: string) => {
       const { data } = await db
         .from(table as "orders")
@@ -88,6 +91,7 @@ test.describe("every screen renders against the real stack", () => {
       "/admin/documents/[id]": await first("documents"),
       "/admin/employees/[id]": await first("employees"),
       "/admin/library/[id]": await first("research_sources"),
+      "/admin/ready-research/[id]": await first("ready_research"),
     };
 
     const sa = await createStaff("super_admin", "المدير العام");

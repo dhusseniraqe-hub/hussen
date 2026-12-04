@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 const ITEMS = [
   { key: "home", href: "/portal" },
   { key: "services", href: "/portal/services" },
+  { key: "readyResearch", href: "/portal/ready-research" },
   { key: "orders", href: "/portal/orders" },
   { key: "invoices", href: "/portal/invoices" },
   { key: "research", href: "/portal/research" },

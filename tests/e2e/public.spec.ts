@@ -115,6 +115,9 @@ test.describe("security", () => {
     "/admin/research",
     "/admin/library",
     "/admin/library/new",
+    "/admin/ready-research",
+    "/admin/ready-research/new",
+    "/portal/ready-research",
     "/auth/mfa",
   ]) {
     test(`anonymous access to ${path} redirects to login`, async ({ page }) => {
@@ -163,6 +166,17 @@ test.describe("security", () => {
   test("anonymous portal file downloads redirect to login", async ({ request }) => {
     const res = await request.get("/portal/files/00000000-0000-4000-8000-000000000000", { maxRedirects: 0 });
     expect([302, 303, 307, 308]).toContain(res.status());
+  });
+
+  test("ready-made research catalogue is public; its downloads need a session", async ({ page, request }) => {
+    await page.goto("/ready-research");
+    await expect(page.getByRole("heading", { level: 1, name: "البحوث الجاهزة" })).toBeVisible();
+    await expect(page.getByText("تنبيه النزاهة الأكاديمية")).toBeVisible();
+    const res = await request.get("/portal/ready-research/00000000-0000-4000-8000-000000000000/download", {
+      maxRedirects: 0,
+    });
+    expect([302, 303, 307, 308]).toContain(res.status());
+    expect((await request.get("/ready-research/not-a-uuid")).status()).toBe(404);
   });
 
   test("cross-site POST to sign-out is rejected (CSRF)", async ({ request }) => {

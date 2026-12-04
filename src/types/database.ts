@@ -559,6 +559,7 @@ export type Database = {
           updated_at: string;
           subscription_plan_id: string | null;
           billing_period: string | null;
+          ready_research_id: string | null;
         };
         Insert: {
           id?: string;
@@ -580,6 +581,7 @@ export type Database = {
           updated_at?: string;
           subscription_plan_id?: string | null;
           billing_period?: string | null;
+          ready_research_id?: string | null;
         };
         Update: {
           id?: string;
@@ -601,6 +603,7 @@ export type Database = {
           updated_at?: string;
           subscription_plan_id?: string | null;
           billing_period?: string | null;
+          ready_research_id?: string | null;
         };
         Relationships: [];
       };
@@ -1109,6 +1112,90 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      ready_research: {
+        Row: {
+          id: string;
+          office_id: string;
+          title: string;
+          field: string | null;
+          academic_level: Database["public"]["Enums"]["academic_level"] | null;
+          language: string;
+          pages: number | null;
+          summary: string;
+          table_of_contents: string | null;
+          price: number;
+          document_id: string | null;
+          is_published: boolean;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          office_id?: string;
+          title: string;
+          field?: string | null;
+          academic_level?: Database["public"]["Enums"]["academic_level"] | null;
+          language?: string;
+          pages?: number | null;
+          summary: string;
+          table_of_contents?: string | null;
+          price: number;
+          document_id?: string | null;
+          is_published?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          office_id?: string;
+          title?: string;
+          field?: string | null;
+          academic_level?: Database["public"]["Enums"]["academic_level"] | null;
+          language?: string;
+          pages?: number | null;
+          summary?: string;
+          table_of_contents?: string | null;
+          price?: number;
+          document_id?: string | null;
+          is_published?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      ready_research_purchases: {
+        Row: {
+          id: string;
+          office_id: string;
+          ready_research_id: string;
+          profile_id: string;
+          invoice_id: string | null;
+          price_paid: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          office_id: string;
+          ready_research_id: string;
+          profile_id: string;
+          invoice_id?: string | null;
+          price_paid?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          office_id?: string;
+          ready_research_id?: string;
+          profile_id?: string;
+          invoice_id?: string | null;
+          price_paid?: number;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -1744,16 +1831,19 @@ export type Database = {
       order_status_transition_allowed: { Args: { p_from: Database["public"]["Enums"]["order_status"]; p_to: Database["public"]["Enums"]["order_status"] }; Returns: boolean };
       orders_by_status: { Args: Record<PropertyKey, never>; Returns: { status: Database["public"]["Enums"]["order_status"]; total: number }[] };
       payment_status_transition_allowed: { Args: { p_from: Database["public"]["Enums"]["payment_status"]; p_to: Database["public"]["Enums"]["payment_status"] }; Returns: boolean };
+      portal_buy_ready_research: { Args: { p_id: string }; Returns: Json };
       portal_cancel_subscription: { Args: Record<PropertyKey, never>; Returns: undefined };
       portal_choose_plan: { Args: { p_plan_id: string; p_period: string }; Returns: Json };
       portal_request_revision: { Args: { p_order_id: string; p_note: string }; Returns: undefined };
       portal_respond_quotation: { Args: { p_quotation_id: string; p_accept: boolean; p_note?: string }; Returns: undefined };
       portal_submit_payment: { Args: { p_order_id: string; p_amount: number; p_method: Database["public"]["Enums"]["payment_method"]; p_reference: string; p_document_id: string; p_idempotency_key: string }; Returns: string };
+      portal_submit_ready_research_payment: { Args: { p_invoice_id: string; p_method: Database["public"]["Enums"]["payment_method"]; p_reference: string; p_document_id: string; p_idempotency_key: string }; Returns: string };
       portal_submit_request: { Args: { p_service_id: string; p_title: string; p_details: string; p_academic_level?: Database["public"]["Enums"]["academic_level"]; p_pages?: number; p_language?: string; p_due_date?: unknown; p_urgent?: boolean }; Returns: string };
       portal_submit_subscription_payment: { Args: { p_invoice_id: string; p_method: Database["public"]["Enums"]["payment_method"]; p_reference: string; p_document_id: string; p_idempotency_key: string }; Returns: string };
       purge_rate_limits: { Args: Record<PropertyKey, never>; Returns: number };
       quote_service_price: { Args: { p_service_id: string; p_level?: Database["public"]["Enums"]["academic_level"]; p_units?: number; p_urgent?: boolean }; Returns: { pricing_unit: string; unit_price: number; units: number; min_price: number; urgent_multiplier: number; total: number }[] };
       rate_limit_hit: { Args: { p_key: string; p_window_ms: number }; Returns: { count: number; reset_at: string }[] };
+      ready_research_file: { Args: { p_id: string }; Returns: { version_id: string; storage_path: string; file_name: string; scan_status: Database["public"]["Enums"]["scan_status"] }[] };
       record_search: { Args: { p_query_hash: string; p_providers: unknown }; Returns: Json };
       report_finance: { Args: { p_from: unknown; p_to: unknown }; Returns: Json };
       report_operations: { Args: { p_from: unknown; p_to: unknown }; Returns: Json };
