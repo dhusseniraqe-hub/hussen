@@ -23,6 +23,7 @@ import { uploadPortalFile } from "@/features/portal/components/order-actions";
 import { expectedMime, MAX_UPLOAD_BYTES } from "@/lib/files/policy";
 import { useI18n } from "@/lib/i18n/client";
 import { PORTAL_PAY_METHODS } from "@/lib/validation/portal";
+import { submitReadyResearchPaymentAction } from "@/features/ready-research/actions";
 import {
   cancelSubscriptionAction,
   choosePlanAction,
@@ -98,8 +99,14 @@ export function SubscriptionSandboxButton({ invoiceId }: { invoiceId: string }) 
   );
 }
 
-/** Transfer-receipt payment for the open subscription invoice. */
-export function SubscriptionPayDialog({ invoiceId }: { invoiceId: string }) {
+/** Transfer-receipt payment for a self-service invoice (subscription or ready-made research purchase). */
+export function SubscriptionPayDialog({
+  invoiceId,
+  kind = "subscription",
+}: {
+  invoiceId: string;
+  kind?: "subscription" | "readyResearch";
+}) {
   const { t } = useI18n();
   const router = useRouter();
   const opsError = useOpsError();
@@ -124,7 +131,9 @@ export function SubscriptionPayDialog({ invoiceId }: { invoiceId: string }) {
         if (!up.ok) return setError(docErrors[up.error] ?? opsError(up.error));
         documentId = up.documentId;
       }
-      const res = await submitSubscriptionPaymentAction({
+      const submitPayment =
+        kind === "readyResearch" ? submitReadyResearchPaymentAction : submitSubscriptionPaymentAction;
+      const res = await submitPayment({
         invoiceId,
         method,
         reference: reference.trim(),
@@ -132,7 +141,7 @@ export function SubscriptionPayDialog({ invoiceId }: { invoiceId: string }) {
         idempotencyKey: key,
       });
       if (!res.ok) return setError(opsError(res.error));
-      toast.success(t.plans.paySubmitted);
+      toast.success(kind === "readyResearch" ? t.readyResearch.paySubmitted : t.plans.paySubmitted);
       setOpen(false);
       router.refresh();
     });
@@ -142,7 +151,7 @@ export function SubscriptionPayDialog({ invoiceId }: { invoiceId: string }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button>
-          <Upload /> {t.plans.pay}
+          <Upload /> {kind === "readyResearch" ? t.readyResearch.pay : t.plans.pay}
         </Button>
       </DialogTrigger>
       <DialogContent closeLabel={t.common.close}>

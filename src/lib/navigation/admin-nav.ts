@@ -1,4 +1,5 @@
 import {
+  BookCopy,
   BookOpen,
   CalendarDays,
   ClipboardList,
@@ -54,6 +55,7 @@ export const ADMIN_NAV: NavGroup[] = [
         anyOf: ["orders.read_all", "orders.read_assigned"],
       },
       { key: "services", href: "/admin/services", icon: Sparkles, anyOf: ["services.read"] },
+      { key: "readyResearch", href: "/admin/ready-research", icon: BookCopy, anyOf: ["services.read"] },
       { key: "tasks", href: "/admin/tasks", icon: ListChecks, anyOf: ["tasks.read_all", "dashboard.view"] },
       { key: "employees", href: "/admin/employees", icon: UserCog, anyOf: ["employees.read"] },
       { key: "calendar", href: "/admin/calendar", icon: CalendarDays, anyOf: ["calendar.read"] },

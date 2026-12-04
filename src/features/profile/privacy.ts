@@ -51,6 +51,7 @@ export async function collectPersonalData(supabase: Db, userId: string) {
     references,
     subscriptions,
     aiUsage,
+    readyResearchPurchases,
   ] = await Promise.all([
     supabase
       .from("messages")
@@ -96,6 +97,10 @@ export async function collectPersonalData(supabase: Db, userId: string) {
       .select("id, plan_id, status, billing_period, current_period_start, current_period_end, created_at")
       .eq("profile_id", userId),
     supabase.from("ai_usage").select("tool, input_tokens, output_tokens, status, created_at").eq("profile_id", userId),
+    supabase
+      .from("ready_research_purchases")
+      .select("id, ready_research_id, invoice_id, price_paid, created_at")
+      .eq("profile_id", userId),
   ]);
 
   return {
@@ -115,5 +120,6 @@ export async function collectPersonalData(supabase: Db, userId: string) {
     savedReferences: must(references),
     subscriptions: must(subscriptions),
     aiUsage: must(aiUsage),
+    readyResearchPurchases: must(readyResearchPurchases),
   };
 }

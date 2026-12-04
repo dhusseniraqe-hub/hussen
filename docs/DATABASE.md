@@ -58,6 +58,10 @@ erDiagram
   subscription_plans ||--o{ subscriptions : ""
   profiles ||--o{ subscriptions : ""
   profiles ||--o{ ai_usage : ""
+  documents ||--o{ ready_research : "file"
+  ready_research ||--o{ ready_research_purchases : ""
+  profiles ||--o{ ready_research_purchases : ""
+  invoices ||--o| ready_research_purchases : ""
   offices ||--o{ audit_logs : ""
 ```
 
@@ -75,6 +79,7 @@ erDiagram
 | Research | `research_sources` (`visibility internal|public`), `research_projects`, `saved_references` (CSL-JSON) |
 | Comms | `messages` (`is_internal` staff notes), `notifications` |
 | Subscriptions & AI | `subscription_plans`, `subscriptions`, `ai_usage` |
+| Ready-made research store | `ready_research` (catalogue; file = office document), `ready_research_purchases` (permanent access) |
 | Audit | `audit_logs` (append-only) |
 
 ## Business rules enforced in the database
@@ -119,6 +124,7 @@ erDiagram
 | AI usage: quota reserved atomically per user (advisory lock), monthly by plan (Asia/Baghdad); users cannot write the ledger; finished once by the service role | `ai_begin()` / `ai_finish()` + REVOKE |
 | AI processing state is server-only; chunks retrievable only with consent + `ready` + current version; withdrawing consent deletes chunks | `documents_guard_ai`, `documents_ai_consent_withdrawn`, `match_document_chunks()` |
 | Paid subscription activates only when its invoice is paid by confirmed payments; one open subscription invoice per user; no plan switch while a payment is pending | `invoices_subscription_paid` → `activate_subscription()`, unique index, `portal_choose_plan()` |
+| Ready-made research: published only with an uploaded file of the same office; bought through one open invoice per student and item; full payment grants permanent access; the file is returned only to buyers (or catalogue staff); purchases are never written by users | `ready_research_guard`, `invoices_one_open_ready_research_idx`, `invoices_ready_research_paid`, `ready_research_file()`, `portal_buy_ready_research()`, `portal_submit_ready_research_payment()` |
 | Price quote = most specific active rule, min price, urgency multiplier, rounded to whole IQD | `quote_service_price()` |
 
 ## Authorization helpers (`private` schema)
@@ -164,6 +170,7 @@ Storage (`documents` bucket, private): `{office}/office/...` staff by permission
 | `0800_audit` | audit_logs + triggers |
 | `0900_rls` | grants, RLS enablement, all policies |
 | `1000_storage_realtime_rpc` | buckets + storage policies, realtime publication, read-model RPCs |
+| `20261209000100_ready_research` | `ready_research` (anon reads published items; `services.manage` writes) + guard; `ready_research_purchases` (read: buyer, catalogue or finance staff; no user writes); `invoices.ready_research_id` + shape check + one open invoice per student/item; `invoices_ready_research_paid` (purchase + `ready_research.purchased` notification); `portal_buy_ready_research`, `portal_submit_ready_research_payment`, `ready_research_file` |
 | `20261208000100_phase7_hardening` | `question_tsquery` + `match_document_chunks` (OR-of-terms ranking); indexes on all 40 previously unindexed FKs; `expire_quotations()` (cron/service role or `orders.write`); shared rate limiter `private.rate_limits` (UNLOGGED) + `rate_limit_hit` / `purge_rate_limits` (service role only); `my_customer_records()` (personal data export); payments guard allows `ON DELETE SET NULL` of a deleted profile (account erasure) |
 | `20261207000100_phase6_ai_subscriptions` | `private.effective_plan()` (live subscription or free), `ai_usage` ledger states + `ai_quota`/`ai_begin` (users) / `ai_finish` (service role) / `ai_usage_report`; `documents.ai_status` + guards (server-only state, consent withdrawal deletes chunks); `document_chunks.content_tsv`; `match_document_chunks` (vector or full-text); subscription invoices + `activate_subscription` on payment; `portal_choose_plan`, `portal_submit_subscription_payment`, `portal_cancel_subscription`, `admin_grant_subscription`, `expire_subscriptions` |
 | `20261206000100_phase5_research` | `saved_references.verified/source_providers/office_id` + verification guard, `save_verified_reference` (service role only), `research_search_log` + `record_search`/`search_quota` (plan-based daily quota) |
