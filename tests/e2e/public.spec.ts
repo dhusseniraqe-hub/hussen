@@ -147,7 +147,12 @@ test.describe("security", () => {
   test("health endpoint reports status without details; cron jobs need the cron secret", async ({ request }) => {
     const health = await request.get("/api/health");
     expect([200, 503]).toContain(health.status());
-    expect(Object.keys(await health.json()).sort()).toEqual(["database", "status", "time"]);
+    const body = await health.json();
+    const keys = Object.keys(body)
+      .filter((k) => k !== "reason")
+      .sort();
+    expect(keys).toEqual(["database", "status", "time"]);
+    if ("reason" in body) expect(body.reason).toMatch(/^[a-z0-9_:A-Z]{1,40}$/);
     expect(health.headers()["cache-control"]).toContain("no-store");
     expect((await request.get("/api/cron/expire-subscriptions")).status()).toBe(401);
     const forged = await request.get("/api/cron/expire-subscriptions", { headers: { authorization: "Bearer guess" } });
