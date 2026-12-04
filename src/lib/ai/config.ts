@@ -11,14 +11,23 @@ export type AIConfig =
  * Anything else → AI tools are shown as "not configured" and make no calls.
  */
 export function aiConfig(): AIConfig {
-  const provider = process.env.AI_PROVIDER ?? (process.env.ANTHROPIC_API_KEY ? "claude" : "");
-  if (provider === "claude" && process.env.ANTHROPIC_API_KEY) {
-    return { mode: "claude", apiKey: process.env.ANTHROPIC_API_KEY, model: process.env.AI_MODEL || DEFAULT_MODEL };
+  // Keys pasted into hosting dashboards often carry surrounding spaces, quotes or a newline.
+  const apiKey = cleanKey(process.env.ANTHROPIC_API_KEY);
+  const provider = process.env.AI_PROVIDER?.trim() || (apiKey ? "claude" : "");
+  if (provider === "claude" && apiKey) {
+    return { mode: "claude", apiKey, model: process.env.AI_MODEL?.trim() || DEFAULT_MODEL };
   }
   if (provider === "test" && (process.env.NODE_ENV !== "production" || localStackRun())) {
     return { mode: "test", model: "test-echo" };
   }
   return { mode: "disabled" };
+}
+
+export function cleanKey(raw: string | undefined): string {
+  return (raw ?? "")
+    .trim()
+    .replace(/^["']+|["']+$/g, "")
+    .trim();
 }
 
 /**
