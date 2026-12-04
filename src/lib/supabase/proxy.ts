@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database";
+import { normalizeSupabaseUrl } from "@/config/env";
 
 const PROTECTED_PREFIXES = ["/admin", "/portal", "/auth/mfa"];
 const GUEST_ONLY = ["/login", "/register", "/forgot-password"];
@@ -19,7 +20,7 @@ export async function updateSession(request: NextRequest, requestHeaders: Header
   };
   let response = forward();
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const url = normalizeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const path = request.nextUrl.pathname;
   const isProtected = PROTECTED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
