@@ -1,7 +1,8 @@
 import JSZip from "jszip";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chunkPages, CHUNK_TARGET_CHARS, estimateTokens } from "@/lib/ai/chunk";
-import { aiConfig } from "@/lib/ai/config";
+import { aiConfig, keyFingerprint } from "@/lib/ai/config";
+import { checkClaudeConnection } from "@/lib/ai/providers/claude";
 import { ExtractionError, extractText } from "@/lib/ai/extract";
 import { extractDois, splitReferenceList, titleCoverage } from "@/lib/ai/integrity";
 import { costUsd } from "@/lib/ai/pricing";
@@ -310,5 +311,49 @@ describe("Claude adapter", () => {
     const req = { system: "s", prompt: "p", maxTokens: 10, effort: "low" as const };
     await expect(make(401).complete(req)).rejects.toEqual(new AIProviderError("auth"));
     await expect(make(429).complete(req)).rejects.toMatchObject({ code: "rate_limited" });
+  });
+});
+
+describe("owner connection check", () => {
+  const json = (status: number, body: unknown) =>
+    (async () =>
+      new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })) as typeof fetch;
+
+  it("reports the provider's own error and never echoes the key", async () => {
+    const r = await checkClaudeConnection({
+      apiKey: "sk-ant-api03-secret",
+      model: "claude-opus-5-5",
+      fetch: json(401, {
+        type: "error",
+        error: { type: "authentication_error", message: "invalid x-api-key sk-ant-api03-secret" },
+      }),
+    });
+    expect(r).toEqual({
+      ok: false,
+      status: 401,
+      type: "authentication_error",
+      message: "invalid x-api-key [key]",
+    });
+  });
+
+  it("succeeds when the model can be retrieved", async () => {
+    const r = await checkClaudeConnection({
+      apiKey: "k",
+      model: "claude-opus-5-5",
+      fetch: json(200, {
+        type: "model",
+        id: "claude-opus-5-5",
+        display_name: "Claude",
+        created_at: "2026-01-01T00:00:00Z",
+      }),
+    });
+    expect(r).toEqual({ ok: true, model: "claude-opus-5-5" });
+  });
+
+  it("shows only a fingerprint of the configured key", () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "sk-ant-api03-abcdefghijklmnopqrstuvwxyz-WXYZ");
+    expect(keyFingerprint()).toBe("sk-ant-api…WXYZ (44)");
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    expect(keyFingerprint()).toBeNull();
   });
 });

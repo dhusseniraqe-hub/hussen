@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { ForbiddenState } from "@/components/states/forbidden-state";
 import { PageHeader } from "@/components/states/page-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AICheckCard } from "@/features/settings/components/ai-check-card";
 import { SettingsForm } from "@/features/settings/components/settings-form";
 import { loadSettings } from "@/features/settings/queries";
+import { aiConfig, keyFingerprint } from "@/lib/ai/config";
 import { requireStaff } from "@/lib/auth/session";
 import { getI18n } from "@/lib/i18n/server";
 
@@ -21,6 +23,7 @@ export default async function SettingsPage() {
 
   const s = await loadSettings();
   const readOnly = !session.can("settings.manage");
+  const ai = aiConfig();
 
   return (
     <>
@@ -42,6 +45,9 @@ export default async function SettingsPage() {
             typeof s["orders.default_deposit_percent"] === "number" ? s["orders.default_deposit_percent"] : 50,
         }}
       />
+      {!readOnly && (
+        <AICheckCard mode={ai.mode} model={ai.mode === "claude" ? ai.model : null} fingerprint={keyFingerprint()} />
+      )}
     </>
   );
 }
