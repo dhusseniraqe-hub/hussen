@@ -48,6 +48,8 @@ export async function runMetered(
     });
   } catch (err) {
     const code = err instanceof AIProviderError ? err.code : "unknown";
+    // Provider's own message (keys redacted by the adapter) for the host's function logs.
+    console.error(`AI request failed (${code}):`, (err as Error).message);
     await finishUsage(usageId, { ok: false, errorCode: code, model: provider.model });
     return fail(code === "rate_limited" || code === "overloaded" ? "aiBusy" : "aiFailed");
   }

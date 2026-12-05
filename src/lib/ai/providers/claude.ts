@@ -33,22 +33,37 @@ export function createClaudeProvider(opts: { apiKey: string; model: string; fetc
       }));
       content.push({ type: "text", text: req.prompt });
 
-      let message: Anthropic.Beta.BetaMessage;
-      try {
-        message = await client.beta.messages
+      // Optional API features (server-side refusal fallback, effort, prompt caching).
+      // If the API rejects one of them (e.g. a beta not enabled for this account),
+      // the request is retried once in its plain form instead of failing the tool.
+      const send = (full: boolean) =>
+        client.beta.messages
           .stream(
             {
               model: opts.model,
               max_tokens: req.maxTokens,
-              betas: ["server-side-fallback-2026-07-01"],
-              fallbacks: "default",
-              output_config: { effort: req.effort },
-              system: [{ type: "text", text: req.system, cache_control: { type: "ephemeral" } }],
+              ...(full
+                ? {
+                    betas: ["server-side-fallback-2026-07-01"],
+                    fallbacks: "default" as const,
+                    output_config: { effort: req.effort },
+                  }
+                : {}),
+              system: full ? [{ type: "text", text: req.system, cache_control: { type: "ephemeral" } }] : req.system,
               messages: [{ role: "user", content }],
             },
             { signal },
           )
           .finalMessage();
+
+      let message: Anthropic.Beta.BetaMessage;
+      try {
+        try {
+          message = await send(true);
+        } catch (err) {
+          if (!isOptionalFeatureRejection(err)) throw err;
+          message = await send(false);
+        }
       } catch (err) {
         throw mapError(err);
       }
@@ -87,26 +102,43 @@ export function createClaudeProvider(opts: { apiKey: string; model: string; fetc
   };
 }
 
+/** A 400 that names one of the optional request features (not a credit/billing problem). */
+export function isOptionalFeatureRejection(err: unknown): boolean {
+  if (!(err instanceof Anthropic.BadRequestError)) return false;
+  const msg = String(err.message ?? "");
+  if (/credit|billing|balance/i.test(msg)) return false;
+  return /fallback|beta|output_config|effort|cache_control|extra inputs/i.test(msg);
+}
+
+const redact = (s: string) => s.replace(/sk-ant-[A-Za-z0-9_-]+/g, "[key]").slice(0, 300);
+
 function mapError(err: unknown): AIProviderError {
   if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
-    return new AIProviderError("auth");
+    return new AIProviderError("auth", redact(err.message));
   }
-  if (err instanceof Anthropic.RateLimitError) return new AIProviderError("rate_limited");
-  if (err instanceof Anthropic.BadRequestError) return new AIProviderError("bad_request", err.message);
-  if (err instanceof Anthropic.InternalServerError) return new AIProviderError("overloaded");
+  if (err instanceof Anthropic.RateLimitError) return new AIProviderError("rate_limited", redact(err.message));
+  if (err instanceof Anthropic.BadRequestError) return new AIProviderError("bad_request", redact(err.message));
+  if (err instanceof Anthropic.InternalServerError) return new AIProviderError("overloaded", redact(err.message));
   if (err instanceof Anthropic.APIConnectionError) return new AIProviderError("network");
-  if (err instanceof Anthropic.APIError) return new AIProviderError(err.status === 529 ? "overloaded" : "unknown");
+  if (err instanceof Anthropic.APIError)
+    return new AIProviderError(
+      err.status === 529 ? "overloaded" : "unknown",
+      redact(`${err.status ?? ""} ${err.message}`),
+    );
   return new AIProviderError("unknown");
 }
 
 export type ConnectionCheck =
-  { ok: true; model: string } | { ok: false; status: number | null; type: string; message: string };
+  | { ok: true; model: string }
+  | { ok: false; stage: "model" | "generate"; status: number | null; type: string; message: string };
 
 /**
- * Cheap connectivity/authorisation probe for the admin settings page: retrieves the
- * configured model's metadata (no tokens are generated or billed). Returns the
- * provider's own error type and message so the owner can see the exact cause
- * (invalid key, no credit, no access to the model…). Never returns the key.
+ * Connectivity/authorisation probe for the admin settings page, in two steps:
+ *  1. retrieve the configured model's metadata (key accepted, model available);
+ *  2. a tiny real generation through the same request path the AI tools use
+ *     (a few tokens — negligible cost), so billing/credit problems or a rejected
+ *     request parameter show up with the provider's own message.
+ * Never returns the key.
  */
 export async function checkClaudeConnection(opts: {
   apiKey: string;
@@ -120,17 +152,33 @@ export async function checkClaudeConnection(opts: {
     timeout: 15_000,
     ...(opts.fetch ? { fetch: opts.fetch } : {}),
   });
+  let model: string;
   try {
-    const info = await client.models.retrieve(opts.model);
-    return { ok: true, model: info.id };
+    model = (await client.models.retrieve(opts.model)).id;
   } catch (err) {
     if (err instanceof Anthropic.APIError) {
       const body = err.error as { error?: { type?: string; message?: string } } | undefined;
-      const message = String(body?.error?.message ?? err.message ?? "")
-        .replace(/sk-ant-[A-Za-z0-9_-]+/g, "[key]")
-        .slice(0, 300);
-      return { ok: false, status: err.status ?? null, type: body?.error?.type ?? err.constructor.name, message };
+      return {
+        ok: false,
+        stage: "model",
+        status: err.status ?? null,
+        type: body?.error?.type ?? err.constructor.name,
+        message: redact(String(body?.error?.message ?? err.message ?? "")),
+      };
     }
-    return { ok: false, status: null, type: "network", message: (err as Error).message.slice(0, 300) };
+    return { ok: false, stage: "model", status: null, type: "network", message: redact((err as Error).message) };
   }
+
+  try {
+    await createClaudeProvider(opts).complete({
+      system: "Reply with the single word OK.",
+      prompt: "ping",
+      maxTokens: 16,
+      effort: "low",
+    });
+  } catch (err) {
+    const e = err instanceof AIProviderError ? err : new AIProviderError("unknown", (err as Error).message);
+    return { ok: false, stage: "generate", status: null, type: e.code, message: redact(e.message) };
+  }
+  return { ok: true, model };
 }
