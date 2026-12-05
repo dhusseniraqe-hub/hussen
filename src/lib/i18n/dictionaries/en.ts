@@ -275,6 +275,32 @@ const en: Dictionary = {
     ordersSection: "Orders",
     depositPercent: "Default deposit (%)",
     readOnly: "You have read-only access.",
+    aiCheck: {
+      title: "AI connection",
+      subtitle:
+        "Check that the Anthropic key set in hosting is accepted. The check generates no text and uses no credit.",
+      mode: "Status",
+      modes: { claude: "Enabled (Claude)", test: "Declared test mode", disabled: "Not enabled — no key" },
+      model: "Model",
+      key: "Key in use",
+      noKey: "No ANTHROPIC_API_KEY",
+      keyHint:
+        "Only the start, last 4 characters and length are shown, so you can match it with console.anthropic.com.",
+      check: "Check connection",
+      checking: "Checking…",
+      ok: "Connection works and the key is accepted. Model: {model}",
+      failed: "Anthropic rejected the request:",
+      hints: {
+        "401":
+          "The key is invalid or deleted. Create a new key in console.anthropic.com, set it in Netlify, then redeploy (Clear cache and deploy).",
+        "403":
+          "The key has no access to this model or the account setup is incomplete. Finish account setup in console.anthropic.com.",
+        "400": "Most likely there is not enough credit. Add credit under Billing in console.anthropic.com.",
+        "404": "The model name is not available to this account.",
+        "429": "Too many requests. Wait a moment and check again.",
+        network: "The server could not reach Anthropic.",
+      },
+    },
   },
   audit: {
     title: "Audit log",

@@ -44,3 +44,13 @@ function localStackRun(): boolean {
     return false;
   }
 }
+
+/**
+ * What the owner may see about the configured key to confirm WHICH key the deployment
+ * uses: its start, last 4 characters and length — never the key itself.
+ */
+export function keyFingerprint(): string | null {
+  const key = cleanKey(process.env.ANTHROPIC_API_KEY);
+  if (!key) return null;
+  return key.length < 16 ? `(${key.length})` : `${key.slice(0, 10)}…${key.slice(-4)} (${key.length})`;
+}

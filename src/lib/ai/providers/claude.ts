@@ -98,3 +98,39 @@ function mapError(err: unknown): AIProviderError {
   if (err instanceof Anthropic.APIError) return new AIProviderError(err.status === 529 ? "overloaded" : "unknown");
   return new AIProviderError("unknown");
 }
+
+export type ConnectionCheck =
+  { ok: true; model: string } | { ok: false; status: number | null; type: string; message: string };
+
+/**
+ * Cheap connectivity/authorisation probe for the admin settings page: retrieves the
+ * configured model's metadata (no tokens are generated or billed). Returns the
+ * provider's own error type and message so the owner can see the exact cause
+ * (invalid key, no credit, no access to the model…). Never returns the key.
+ */
+export async function checkClaudeConnection(opts: {
+  apiKey: string;
+  model: string;
+  fetch?: typeof fetch;
+}): Promise<ConnectionCheck> {
+  const client = new Anthropic({
+    apiKey: opts.apiKey,
+    baseURL: "https://api.anthropic.com",
+    maxRetries: 0,
+    timeout: 15_000,
+    ...(opts.fetch ? { fetch: opts.fetch } : {}),
+  });
+  try {
+    const info = await client.models.retrieve(opts.model);
+    return { ok: true, model: info.id };
+  } catch (err) {
+    if (err instanceof Anthropic.APIError) {
+      const body = err.error as { error?: { type?: string; message?: string } } | undefined;
+      const message = String(body?.error?.message ?? err.message ?? "")
+        .replace(/sk-ant-[A-Za-z0-9_-]+/g, "[key]")
+        .slice(0, 300);
+      return { ok: false, status: err.status ?? null, type: body?.error?.type ?? err.constructor.name, message };
+    }
+    return { ok: false, status: null, type: "network", message: (err as Error).message.slice(0, 300) };
+  }
+}
