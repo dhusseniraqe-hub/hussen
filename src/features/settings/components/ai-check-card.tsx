@@ -26,7 +26,14 @@ export function AICheckCard({
   const [result, setResult] = useState<AICheckResult | null>(null);
   const hints = a.hints as Record<string, string>;
   const check = result?.check;
-  const hint = check && !check.ok ? (hints[String(check.status)] ?? hints[check.type] ?? null) : null;
+  const hint =
+    check && !check.ok
+      ? check.stage === "generate"
+        ? /credit|billing|balance/i.test(check.message)
+          ? hints.credit
+          : (hints[`gen_${check.type}`] ?? null)
+        : (hints[String(check.status)] ?? hints[check.type] ?? null)
+      : null;
 
   return (
     <Card className="mt-6">
@@ -73,7 +80,8 @@ export function AICheckCard({
           <Alert variant="destructive">
             <AlertDescription className="grid gap-1">
               <span className="flex items-center gap-2 font-medium">
-                <CircleAlert className="size-4" aria-hidden /> {a.failed}
+                <CircleAlert className="size-4" aria-hidden />{" "}
+                {check.stage === "generate" ? a.failedGenerate : a.failed}
               </span>
               <span dir="ltr" className="text-start font-mono text-xs">
                 {check.status ?? "—"} · {check.type} · {check.message}

@@ -10,7 +10,6 @@ import { TOOL_PROMPTS } from "@/lib/ai/prompts";
 import { createClaudeProvider } from "@/lib/ai/providers/claude";
 import { createTestProvider } from "@/lib/ai/providers/test";
 import { AI_TOOL_SCHEMAS } from "@/lib/ai/tool-defs";
-import { AIProviderError } from "@/lib/ai/types";
 import { minimalPdf } from "../fixtures/pdf";
 
 afterEach(() => {
@@ -309,7 +308,7 @@ describe("Claude adapter", () => {
           })) as never,
       });
     const req = { system: "s", prompt: "p", maxTokens: 10, effort: "low" as const };
-    await expect(make(401).complete(req)).rejects.toEqual(new AIProviderError("auth"));
+    await expect(make(401).complete(req)).rejects.toMatchObject({ code: "auth" });
     await expect(make(429).complete(req)).rejects.toMatchObject({ code: "rate_limited" });
   });
 });
@@ -330,24 +329,82 @@ describe("owner connection check", () => {
     });
     expect(r).toEqual({
       ok: false,
+      stage: "model",
       status: 401,
       type: "authentication_error",
       message: "invalid x-api-key [key]",
     });
   });
 
-  it("succeeds when the model can be retrieved", async () => {
-    const r = await checkClaudeConnection({
-      apiKey: "k",
-      model: "claude-opus-5-5",
-      fetch: json(200, {
-        type: "model",
-        id: "claude-opus-5-5",
-        display_name: "Claude",
-        created_at: "2026-01-01T00:00:00Z",
-      }),
+  const MODEL = { type: "model", id: "claude-opus-5-5", display_name: "Claude", created_at: "2026-01-01T00:00:00Z" };
+  /** models.retrieve → MODEL; /v1/messages → the given responses in order. */
+  const scripted = (messages: Array<() => Response>) => {
+    const bodies: unknown[] = [];
+    const f = (async (url: string, init?: RequestInit) => {
+      if (String(url).includes("/v1/models/")) return json(200, MODEL)(url, init);
+      bodies.push(JSON.parse(String(init?.body)));
+      return messages.shift()!();
+    }) as typeof fetch;
+    return { f, bodies };
+  };
+  const err400 = (message: string) => () =>
+    new Response(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message } }), {
+      status: 400,
+      headers: { "content-type": "application/json", "x-should-retry": "false" },
     });
+  const sse = () =>
+    new Response(
+      [
+        [
+          "message_start",
+          {
+            type: "message_start",
+            message: {
+              id: "msg_1",
+              type: "message",
+              role: "assistant",
+              model: "claude-opus-5-5",
+              content: [],
+              stop_reason: null,
+              usage: { input_tokens: 5, output_tokens: 0 },
+            },
+          },
+        ],
+        ["content_block_start", { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }],
+        ["content_block_delta", { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "OK" } }],
+        ["content_block_stop", { type: "content_block_stop", index: 0 }],
+        ["message_delta", { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 1 } }],
+        ["message_stop", { type: "message_stop" }],
+      ]
+        .map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`)
+        .join(""),
+      { status: 200, headers: { "content-type": "text/event-stream" } },
+    );
+
+  it("succeeds when the model is available and a tiny generation works", async () => {
+    const { f, bodies } = scripted([sse]);
+    const r = await checkClaudeConnection({ apiKey: "k", model: "claude-opus-5-5", fetch: f });
     expect(r).toEqual({ ok: true, model: "claude-opus-5-5" });
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toMatchObject({ max_tokens: 16, fallbacks: "default", output_config: { effort: "low" } });
+  });
+
+  it("reports a generation refusal (e.g. no credit) with Anthropic's own message", async () => {
+    const msg = "Your credit balance is too low to access the Anthropic API.";
+    const { f } = scripted([err400(msg)]);
+    const r = await checkClaudeConnection({ apiKey: "k", model: "claude-opus-5-5", fetch: f });
+    expect(r).toMatchObject({ ok: false, stage: "generate", type: "bad_request" });
+    expect(r.ok === false && r.message).toContain(msg);
+  });
+
+  it("retries once without the optional features when the API rejects one of them", async () => {
+    const { f, bodies } = scripted([err400("fallbacks: Extra inputs are not permitted"), sse]);
+    const r = await checkClaudeConnection({ apiKey: "k", model: "claude-opus-5-5", fetch: f });
+    expect(r).toEqual({ ok: true, model: "claude-opus-5-5" });
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]).not.toHaveProperty("fallbacks");
+    expect(bodies[1]).not.toHaveProperty("output_config");
+    expect(bodies[1]).toMatchObject({ system: "Reply with the single word OK." });
   });
 
   it("shows only a fingerprint of the configured key", () => {

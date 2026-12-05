@@ -278,7 +278,7 @@ const en: Dictionary = {
     aiCheck: {
       title: "AI connection",
       subtitle:
-        "Check that the Anthropic key set in hosting is accepted. The check generates no text and uses no credit.",
+        "Check that the Anthropic key set in hosting is accepted and that text generation works. The check sends one very small request (negligible cost).",
       mode: "Status",
       modes: { claude: "Enabled (Claude)", test: "Declared test mode", disabled: "Not enabled — no key" },
       model: "Model",
@@ -288,8 +288,9 @@ const en: Dictionary = {
         "Only the start, last 4 characters and length are shown, so you can match it with console.anthropic.com.",
       check: "Check connection",
       checking: "Checking…",
-      ok: "Connection works and the key is accepted. Model: {model}",
+      ok: "Connected, the key is accepted and generation works. Model: {model}",
       failed: "Anthropic rejected the request:",
+      failedGenerate: "The key is accepted, but Anthropic refused to generate text:",
       hints: {
         "401":
           "The key is invalid or deleted. Create a new key in console.anthropic.com, set it in Netlify, then redeploy (Clear cache and deploy).",
@@ -299,6 +300,13 @@ const en: Dictionary = {
         "404": "The model name is not available to this account.",
         "429": "Too many requests. Wait a moment and check again.",
         network: "The server could not reach Anthropic.",
+        credit:
+          "The Anthropic account has no credit. Add credit under Billing in console.anthropic.com, then check again.",
+        gen_bad_request:
+          "Anthropic rejected the request format. Send a screenshot of this exact message so it can be fixed.",
+        gen_auth: "The key cannot generate with this model. Check the account setup in console.anthropic.com.",
+        gen_rate_limited: "A request or spend limit was reached. Review Limits in console.anthropic.com.",
+        gen_overloaded: "Anthropic is busy right now. Check again shortly.",
       },
     },
   },
