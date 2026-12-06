@@ -1,4 +1,5 @@
 import "server-only";
+import { normalizeSupabaseUrl } from "@/config/env";
 
 /**
  * Fixed-window rate limiter.
@@ -73,7 +74,7 @@ export class DatabaseStore implements RateLimitStore {
 }
 
 function defaultStore(env: NodeJS.ProcessEnv = process.env): RateLimitStore {
-  const url = env.NEXT_PUBLIC_SUPABASE_URL;
+  const url = normalizeSupabaseUrl(env.NEXT_PUBLIC_SUPABASE_URL);
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   const mode = env.RATE_LIMIT_STORE ?? (url && key ? "database" : "memory");
   return mode === "database" && url && key ? new DatabaseStore(url, key) : new MemoryStore();
