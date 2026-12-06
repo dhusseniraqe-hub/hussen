@@ -13,6 +13,7 @@ import { CommandPalette } from "./command-palette";
 import { LocaleSwitcher } from "./locale-switcher";
 import { ThemeToggle } from "./theme-toggle";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
+import { SupportDock } from "@/features/support/components/support-dock";
 import { SupportInboxButton } from "@/features/support/components/support-inbox-button";
 import { UserMenu, type MenuUser } from "./user-menu";
 
@@ -89,6 +90,7 @@ export function AdminShell({
         <main id="main" className="flex-1 px-3 py-6 sm:px-6 lg:px-8 print:p-0">
           {children}
         </main>
+        {permissions.includes("support.manage") && <SupportDock userId={user.id} />}
       </div>
       <CommandPalette permissions={permissions} open={paletteOpen} onOpenChange={setPaletteOpen} />
     </div>

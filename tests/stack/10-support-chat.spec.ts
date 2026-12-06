@@ -85,3 +85,39 @@ test("a student chats with the team from the floating button; staff answer from 
   await sp.goto("/portal/support");
   await expect(sp.getByText("أهلًا سارة، الخدمة متاحة وسنرسل لك التفاصيل.")).toBeVisible();
 });
+
+test("a customer message pops up for staff anywhere in the dashboard, appears in notifications, and can be answered from the popup", async ({
+  browser,
+}) => {
+  const student = await createAccount("support-popup", `ليث المستفسر ${RUN}`);
+  const sp = await pageAs(browser, student.email);
+  const agent = await createStaff("employee", "موظفة الاستقبال");
+  const ap = await (await browser.newContext()).newPage();
+  await staffLogin(ap, agent.email);
+  await ap.goto("/admin");
+  await ap.waitForLoadState("networkidle");
+
+  await sp.goto("/portal/services");
+  await sp.getByRole("button", { name: "تواصل مع فريق بحث" }).click();
+  const panel = sp.getByRole("dialog", { name: "تحدث مع فريق بحث" });
+  await panel.getByPlaceholder("اكتب رسالتك…").fill(`هل تقدمون خدمة الترجمة؟ ${RUN}`);
+  await panel.getByRole("button", { name: "إرسال" }).click();
+
+  // the conversation pops up on the dashboard page the agent is on
+  const dock = ap.getByRole("dialog", { name: new RegExp(`ليث المستفسر ${RUN}`) });
+  await expect(dock.getByText(`هل تقدمون خدمة الترجمة؟ ${RUN}`)).toBeVisible({ timeout: 20_000 });
+  // and in the notifications, with the message preview
+  await ap.getByRole("button", { name: /الإشعارات/ }).click();
+  await expect(ap.getByText(`رسالة دعم جديدة من ليث المستفسر ${RUN}: هل تقدمون خدمة الترجمة؟ ${RUN}`)).toBeVisible();
+  await ap.keyboard.press("Escape");
+
+  // reply from the popup; the customer receives it live
+  await dock.getByPlaceholder("اكتب رسالتك…").fill("نعم، نقدم الترجمة الأكاديمية.");
+  await dock.getByRole("button", { name: "إرسال", exact: true }).click();
+  await expect(panel.getByText("نعم، نقدم الترجمة الأكاديمية.")).toBeVisible({ timeout: 20_000 });
+
+  // the popup can be turned off for this browser from the inbox page
+  await dock.getByRole("button", { name: "إيقاف النوافذ المنبثقة لرسائل الدعم" }).click();
+  await ap.goto("/admin/support");
+  await expect(ap.getByRole("switch", { name: "إظهار رسائل الدعم الجديدة كنافذة منبثقة" })).not.toBeChecked();
+});

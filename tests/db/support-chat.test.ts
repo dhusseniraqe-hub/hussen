@@ -34,6 +34,17 @@ describe("support chat", () => {
         await db.q("select 1 from public.notifications where recipient_id = $1 and type = 'support.new'", [accountant]),
       ).toHaveLength(0);
 
+      // the single pending notification carries the latest message as preview
+      const pending = await db.one<{ data: { conversation_id: string; name: string; preview: string } }>(
+        "select data from public.notifications where recipient_id = $1 and type = 'support.new'",
+        [agent],
+      );
+      expect(pending.data).toEqual({
+        conversation_id: first.conversation_id,
+        name: "Noor Ali",
+        preview: "سؤال ثانٍ",
+      });
+
       await db.act(user(agent, "aal2"));
       expect(await db.one<{ n: number }>("select public.support_unread_count() as n")).toEqual({ n: 1 });
       const inbox = await db.q<{ id: string; last_message_preview: string }>(
@@ -42,6 +53,10 @@ describe("support chat", () => {
       expect(inbox).toEqual([{ id: first.conversation_id, last_message_preview: "سؤال ثانٍ" }]);
       await db.q("select public.support_mark_read($1)", [first.conversation_id]);
       expect(await db.one<{ n: number }>("select public.support_unread_count() as n")).toEqual({ n: 0 });
+      // opening the conversation also clears its notification
+      expect(
+        await db.q("select 1 from public.notifications where type = 'support.new' and read_at is null"),
+      ).toHaveLength(0);
       await db.one<Sent>(send, ["أهلًا بك، كيف نساعدك؟", first.conversation_id]);
       // a staff account cannot open a conversation of its own
       expect((await db.tryQ(send, ["x", null]))?.code).toBe("42501");
@@ -55,6 +70,12 @@ describe("support chat", () => {
       expect(await db.one<{ n: number }>("select public.support_unread_count() as n")).toEqual({ n: 1 });
       await db.q("select public.support_mark_read($1)", [first.conversation_id]);
       expect(await db.one<{ n: number }>("select public.support_unread_count() as n")).toEqual({ n: 0 });
+      // a later customer message notifies the team again (the earlier one was read)
+      await db.one<Sent>(send, ["شكرًا", null]);
+      await db.act({ kind: "superuser" });
+      expect(
+        await db.q("select 1 from public.notifications where recipient_id = $1 and type = 'support.new'", [agent]),
+      ).toHaveLength(2);
 
       // staff without support.manage and other users see nothing and cannot post
       await db.act(user(accountant, "aal2"));

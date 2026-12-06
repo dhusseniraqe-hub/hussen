@@ -25,6 +25,8 @@ export function SupportChat({
   initial,
   viewer,
   compact = false,
+  autoMarkRead = true,
+  channelSuffix = "",
   onConversation,
 }: {
   conversationId: string | null;
@@ -32,6 +34,14 @@ export function SupportChat({
   initial: SupportMessage[];
   viewer: "customer" | "staff";
   compact?: boolean;
+  /**
+   * false: a popup that opened by itself — messages are marked read only once the
+   * person interacts with the chat (pointer, keyboard focus or sending), so an
+   * unattended screen never hides a waiting conversation.
+   */
+  autoMarkRead?: boolean;
+  /** Distinguishes Realtime channels when the same conversation is open twice (page + popup). */
+  channelSuffix?: string;
   onConversation?: (id: string) => void;
 }) {
   const { t, locale } = useI18n();
@@ -43,14 +53,20 @@ export function SupportChat({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const logRef = useRef<HTMLDivElement>(null);
-  const inputId = `support-${viewer}-${conversationId ?? "new"}`;
+  const inputId = `support-${viewer}-${conversationId ?? "new"}${channelSuffix}`;
+  const engaged = useRef(autoMarkRead);
+  const engage = () => {
+    if (engaged.current) return;
+    engaged.current = true;
+    if (conversationId) void markSupportReadAction(conversationId);
+  };
 
   useEffect(() => {
     if (!conversationId) return;
-    void markSupportReadAction(conversationId);
+    if (engaged.current) void markSupportReadAction(conversationId);
     return subscribeAsUser(
       (supabase) =>
-        supabase.channel(`support-chat:${conversationId}`).on(
+        supabase.channel(`support-chat:${conversationId}${channelSuffix}`).on(
           "postgres_changes",
           {
             event: "INSERT",
@@ -61,12 +77,12 @@ export function SupportChat({
           (payload) => {
             const m = payload.new as SupportMessage;
             setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
-            if (m.sender_id !== currentUserId) void markSupportReadAction(conversationId);
+            if (m.sender_id !== currentUserId && engaged.current) void markSupportReadAction(conversationId);
           },
         ),
       (status) => setLive(status === "SUBSCRIBED"),
     );
-  }, [conversationId, currentUserId]);
+  }, [conversationId, currentUserId, channelSuffix]);
 
   useEffect(() => {
     // Scroll only the message log (never the page) to the newest message.
@@ -80,6 +96,7 @@ export function SupportChat({
     if (!text) return;
     setError(null);
     setBody("");
+    engaged.current = true;
     startTransition(async () => {
       const res = await sendSupportMessageAction({ conversationId, body: text });
       if (!res.ok || !res.data) {
@@ -122,7 +139,7 @@ export function SupportChat({
   };
 
   return (
-    <div className="grid min-h-0 gap-3">
+    <div className="grid min-h-0 gap-3" onPointerDown={engage} onFocusCapture={engage}>
       {live && (
         <div className="flex justify-end">
           <Badge variant="secondary" className="gap-1">

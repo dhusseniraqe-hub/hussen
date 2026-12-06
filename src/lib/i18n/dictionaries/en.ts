@@ -1067,6 +1067,19 @@ const en: Dictionary = {
     loadFailed: "The conversation could not be loaded.",
     unread: "{n} new messages",
     waitingCount: "{n} conversations awaiting a reply",
+    dock: {
+      subtitle: "Support message — reply right here",
+      newFrom: "New support message from {name}",
+      mute: "Turn off support message popups",
+      unmute: "Turn on support message popups",
+      openFull: "Open the full conversation",
+      minimize: "Minimize",
+      switchTo: "New message from {name} — show it",
+      mutedNote: "Popups are off in this browser. Notifications and the message counter keep working.",
+      toggleLabel: "Show new support messages as a popup",
+      toggleHint:
+        "When a customer writes, the conversation appears in the corner of the screen for a quick reply. This setting applies to this browser.",
+    },
     inbox: {
       title: "Support chats",
       subtitle: "Customer messages to the BAHITH team",

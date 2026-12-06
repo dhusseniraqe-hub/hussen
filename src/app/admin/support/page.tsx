@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/states/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { InboxLive } from "@/features/support/components/inbox-live";
+import { SupportPopupToggle } from "@/features/support/components/popup-toggle";
 import { loadSupportInbox } from "@/features/support/queries";
 import { requireStaff } from "@/lib/auth/session";
 import { formatDate } from "@/lib/i18n/format";
@@ -34,6 +35,7 @@ export default async function SupportInboxPage({ searchParams }: { searchParams:
     <>
       <InboxLive />
       <PageHeader title={ib.title} description={ib.subtitle} />
+      <SupportPopupToggle />
       <nav aria-label={ib.title} className="mb-4 flex gap-2">
         {FILTERS.map((f) => (
           <Link

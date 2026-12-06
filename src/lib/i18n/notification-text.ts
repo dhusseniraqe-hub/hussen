@@ -9,5 +9,7 @@ export function notificationText(t: Dictionary, type: string, data: Record<strin
   for (const [k, v] of Object.entries(data ?? {})) vars[k] = typeof v === "number" ? v : String(v ?? "");
   if (typeof vars.status === "string")
     vars.status = (t.orderStatus as Record<string, string>)[vars.status] ?? vars.status;
-  return fmt(template, vars);
+  const text = fmt(template, vars);
+  // Support notifications carry the latest message so it can be read at a glance.
+  return type.startsWith("support.") && vars.preview ? `${text}: ${vars.preview}` : text;
 }
