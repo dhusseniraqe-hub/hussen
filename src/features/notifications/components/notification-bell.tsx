@@ -55,7 +55,8 @@ export function NotificationBell({ userId, allHref }: { userId: string; allHref:
           { event: "INSERT", schema: "public", table: "notifications", filter: `recipient_id=eq.${userId}` },
           (payload) => {
             const n = payload.new as NotificationItem;
-            toast(notificationText(t, n.type, n.data, n.title));
+            // Support chat messages already pop up as a chat (staff dock / customer panel).
+            if (!n.type.startsWith("support.")) toast(notificationText(t, n.type, n.data, n.title));
             void load();
             router.refresh();
           },

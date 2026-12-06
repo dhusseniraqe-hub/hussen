@@ -9,7 +9,7 @@ import { type ContactChannels, hasAnyChannel } from "@/lib/contact";
 import { useI18n } from "@/lib/i18n/client";
 import { fmt } from "@/lib/i18n/format";
 import { subscribeAsUser } from "@/lib/supabase/realtime";
-import { loadMySupportAction } from "../actions";
+import { loadMySupportAction, supportUnreadAction } from "../actions";
 import type { SupportThread } from "../queries";
 import { ContactButtons } from "./contact-channels";
 import { SupportChat } from "./support-chat";
@@ -32,12 +32,27 @@ export function SupportLauncher({ channels, mode }: { channels: ContactChannels;
   const [loadError, setLoadError] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const userId = mode.kind === "customer" ? mode.userId : null;
+  // Opened by a team reply (not by the person): read receipts wait for interaction.
+  const [autoOpened, setAutoOpened] = useState(false);
   const openRef = useRef(open);
+  const pathRef = useRef(pathname);
   useEffect(() => {
     openRef.current = open;
   }, [open]);
+  useEffect(() => {
+    pathRef.current = pathname;
+  }, [pathname]);
 
-  // Unread badge: team replies arrive live (RLS limits the stream to the user's own conversation).
+  const load = useCallback(async () => {
+    // Fresh thread every time the panel opens: the chat must not start from a stale copy.
+    setThread(null);
+    setLoadError(false);
+    const res = await loadMySupportAction();
+    if (res.ok && res.data) setThread(res.data);
+    else setLoadError(true);
+  }, []);
+
+  // A team reply pops the chat open (RLS limits the stream to the user's own conversation).
   useEffect(() => {
     if (!userId) return;
     return subscribeAsUser((supabase) =>
@@ -45,22 +60,31 @@ export function SupportLauncher({ channels, mode }: { channels: ContactChannels;
         .channel(`support-badge:${userId}`)
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "support_messages" }, (payload) => {
           const m = payload.new as { from_staff: boolean };
-          if (m.from_staff && !openRef.current) setUnread((n) => n + 1);
+          if (!m.from_staff || openRef.current) return;
+          if (pathRef.current.startsWith("/portal/support")) return; // the full page shows it
+          setUnread((n) => n + 1);
+          setAutoOpened(true);
+          setOpen(true);
+          void load();
         }),
     );
+  }, [userId, load]);
+
+  const close = useCallback(() => {
+    setOpen(false);
+    setAutoOpened(false);
+    // The badge shows what is still unread on the server (a popup nobody touched stays unread).
+    if (userId)
+      void supportUnreadAction().then((res) => {
+        if (res.ok && typeof res.data === "number") setUnread(res.data);
+      });
   }, [userId]);
 
-  const load = useCallback(async () => {
-    setLoadError(false);
-    const res = await loadMySupportAction();
-    if (res.ok && res.data) setThread(res.data);
-    else setLoadError(true);
-  }, []);
-
   const toggle = () => {
-    const next = !open;
-    setOpen(next);
-    if (next && mode.kind === "customer") {
+    if (open) return close();
+    setOpen(true);
+    setAutoOpened(false);
+    if (mode.kind === "customer") {
       setUnread(0);
       void load();
     }
@@ -70,13 +94,13 @@ export function SupportLauncher({ channels, mode }: { channels: ContactChannels;
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setOpen(false);
+        close();
         buttonRef.current?.focus();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, close]);
 
   // The full support page already shows the chat.
   if (pathname.startsWith("/portal/support")) return null;
@@ -98,7 +122,7 @@ export function SupportLauncher({ channels, mode }: { channels: ContactChannels;
               </h2>
               <p className="text-xs text-muted-foreground">{s.subtitle}</p>
             </div>
-            <Button variant="ghost" size="icon" aria-label={s.close} onClick={() => setOpen(false)}>
+            <Button variant="ghost" size="icon" aria-label={s.close} onClick={close}>
               <X />
             </Button>
           </div>
@@ -111,6 +135,7 @@ export function SupportLauncher({ channels, mode }: { channels: ContactChannels;
                 initial={thread.messages}
                 viewer="customer"
                 compact
+                autoMarkRead={!autoOpened}
               />
             ) : loadError ? (
               <div className="grid gap-2 text-sm">

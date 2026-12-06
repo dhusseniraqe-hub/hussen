@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { ContactChannels } from "@/lib/contact";
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,21 +18,33 @@ export type SupportThread = { conversationId: string | null; status: "open" | "c
 const MESSAGE_COLUMNS = "id, sender_id, sender_name, from_staff, body, created_at, read_at";
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 
-/** Public office contact channels (readable by visitors; RLS exposes public settings only). */
-export async function loadContactChannels(): Promise<ContactChannels> {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("settings")
-    .select("key, value")
-    .in("key", ["office.phone", "office.email", "office.whatsapp", "office.telegram"]);
-  const s = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
+/**
+ * Public office contact channels (readable by visitors; RLS exposes public settings only).
+ * Cached per request: the page and the floating button share one lookup.
+ */
+export const loadContactChannels = cache(async (): Promise<ContactChannels> => {
+  let rows: { key: string; value: unknown }[] = [];
+  try {
+    const supabase = await createClient();
+    // Shown on public pages and in every layout: never let a slow/unavailable backend
+    // block rendering (postgrest-js retries GETs) — without data the buttons are hidden.
+    const { data } = await supabase
+      .from("settings")
+      .select("key, value")
+      .in("key", ["office.phone", "office.email", "office.whatsapp", "office.telegram"])
+      .abortSignal(AbortSignal.timeout(2500));
+    rows = data ?? [];
+  } catch {
+    rows = [];
+  }
+  const s = Object.fromEntries(rows.map((r) => [r.key, r.value]));
   return {
     phone: str(s["office.phone"]),
     email: str(s["office.email"]),
     whatsapp: str(s["office.whatsapp"]),
     telegram: str(s["office.telegram"]),
   };
-}
+});
 
 /** The signed-in portal user's own conversation (none until their first message). */
 export async function loadMySupportThread(userId: string): Promise<SupportThread> {
@@ -52,9 +65,13 @@ export async function loadMySupportThread(userId: string): Promise<SupportThread
 }
 
 export async function supportUnreadCount(): Promise<number> {
-  const supabase = await createClient();
-  const { data } = await supabase.rpc("support_unread_count");
-  return typeof data === "number" ? data : 0;
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.rpc("support_unread_count").abortSignal(AbortSignal.timeout(2500));
+    return typeof data === "number" ? data : 0;
+  } catch {
+    return 0;
+  }
 }
 
 export type InboxRow = {

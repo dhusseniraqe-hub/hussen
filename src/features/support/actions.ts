@@ -6,7 +6,13 @@ import { fail, ok, type ActionResult } from "@/lib/actions";
 import { authorize, dbFail, isAuthorized } from "@/lib/auth/guard";
 import { getSession } from "@/lib/auth/session";
 import { supportMessageSchema, supportStatusSchema } from "@/lib/validation/support";
-import { loadMySupportThread, supportUnreadCount, type SupportThread } from "./queries";
+import {
+  loadMySupportThread,
+  loadSupportConversation,
+  supportUnreadCount,
+  type SupportMessage,
+  type SupportThread,
+} from "./queries";
 
 type Sent = { id: string; conversation_id: string; created_at: string };
 
@@ -69,4 +75,27 @@ export async function supportUnreadAction(): Promise<ActionResult<number>> {
   const session = await getSession();
   if (!session || !(session.can("portal.access") || session.can("support.manage"))) return fail("forbidden");
   return ok(await supportUnreadCount());
+}
+
+export type DockConversation = {
+  conversationId: string;
+  status: "open" | "closed";
+  customerName: string;
+  messages: SupportMessage[];
+};
+
+/** Staff popup chat: one conversation of the office (RLS: support.manage). */
+export async function loadDockConversationAction(conversationId: string): Promise<ActionResult<DockConversation>> {
+  const session = await getSession();
+  if (!session?.can("support.manage")) return fail("forbidden");
+  if (!z.uuid().safeParse(conversationId).success) return fail("invalid");
+  const conv = await loadSupportConversation(conversationId);
+  if (!conv) return fail("notFound");
+  return ok({
+    conversationId: conv.conversationId,
+    status: conv.status,
+    customerName: conv.customer?.full_name || conv.customer?.email || "",
+    // the popup shows the recent part of the conversation
+    messages: conv.messages.slice(-50),
+  });
 }
