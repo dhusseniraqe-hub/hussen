@@ -16,6 +16,7 @@ const ITEMS = [
   { key: "workspace", href: "/portal/workspace" },
   { key: "ai", href: "/portal/ai" },
   { key: "plans", href: "/portal/plans" },
+  { key: "support", href: "/portal/support" },
   { key: "help", href: "/portal/help" },
 ] as const;
 

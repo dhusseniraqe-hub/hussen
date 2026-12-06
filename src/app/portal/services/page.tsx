@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { portalServices } from "@/features/portal/queries";
+import { ContactCard } from "@/features/support/components/contact-channels";
+import { loadContactChannels } from "@/features/support/queries";
 import { requirePortalUser } from "@/lib/auth/session";
 import { fmt, formatMoney } from "@/lib/i18n/format";
 import { getI18n } from "@/lib/i18n/server";
@@ -19,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PortalServicesPage() {
   await requirePortalUser("/portal/services");
   const { t, locale } = await getI18n();
-  const services = await portalServices();
+  const [services, channels] = await Promise.all([portalServices(), loadContactChannels()]);
   const pick = (ar: string | null, en: string | null) => (locale === "en" && en) || ar || "";
 
   return (
@@ -57,6 +59,9 @@ export default async function PortalServicesPage() {
           ))}
         </div>
       )}
+      <div className="mt-8">
+        <ContactCard channels={channels} chatHref="/portal/support" />
+      </div>
     </>
   );
 }

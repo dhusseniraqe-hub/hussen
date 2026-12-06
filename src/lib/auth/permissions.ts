@@ -40,6 +40,7 @@ export const PERMISSIONS = [
   "settings.manage",
   "audit.read",
   "subscriptions.manage",
+  "support.manage",
   "portal.access",
   "research.use",
   "ai.use",
@@ -112,6 +113,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "library.manage",
     "calendar.read",
     "calendar.write",
+    "support.manage",
   ],
   employee: [
     "dashboard.view",
@@ -123,6 +125,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "library.read",
     "calendar.read",
     "calendar.write",
+    "support.manage",
   ],
   researcher: PORTAL,
   student: PORTAL,

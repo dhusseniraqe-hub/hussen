@@ -7,6 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ReadyResearchCard } from "@/features/ready-research/components/item-card";
+import { ContactCard } from "@/features/support/components/contact-channels";
+import { SupportLauncherSlot } from "@/features/support/components/support-launcher-slot";
+import { loadContactChannels } from "@/features/support/queries";
 import { getSession, homeFor } from "@/lib/auth/session";
 import { fmt, formatMoney, formatNumber } from "@/lib/i18n/format";
 import { getI18n } from "@/lib/i18n/server";
@@ -50,7 +53,12 @@ async function loadCatalog() {
 
 export default async function LandingPage() {
   const { t, locale } = await getI18n();
-  const [session, catalog] = await Promise.all([getSession(), loadCatalog()]);
+  const [session, catalog, channels] = await Promise.all([getSession(), loadCatalog(), loadContactChannels()]);
+  const chatHref = session?.can("portal.access")
+    ? "/portal/support"
+    : session
+      ? null
+      : `/login?next=${encodeURIComponent("/portal/support")}`;
   const pick = (ar: string, en: string | null) => (locale === "en" && en ? en : ar);
 
   return (
@@ -130,9 +138,9 @@ export default async function LandingPage() {
               {t.landing.servicesTitle}
             </h2>
             {catalog.services.length === 0 ? (
-              <p className="text-muted-foreground">{t.landing.servicesEmpty}</p>
+              <p className="mb-8 text-muted-foreground">{t.landing.servicesEmpty}</p>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {catalog.services.map((s) => (
                   <Card key={s.id} className="gap-3">
                     <CardHeader>
@@ -149,6 +157,7 @@ export default async function LandingPage() {
                 ))}
               </div>
             )}
+            <ContactCard channels={channels} chatHref={chatHref} />
           </div>
         </section>
 
@@ -213,6 +222,7 @@ export default async function LandingPage() {
       <footer className="border-t py-8 text-center text-sm text-muted-foreground">
         © {new Date().getFullYear()} {t.common.appFullName} — {t.landing.footer}
       </footer>
+      <SupportLauncherSlot />
     </div>
   );
 }
