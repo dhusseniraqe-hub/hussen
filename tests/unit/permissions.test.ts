@@ -1,17 +1,22 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { grantableRoles, PERMISSIONS, ROLE_PERMISSIONS, ROLE_RANK, ROLES, STAFF_ROLES } from "@/lib/auth/permissions";
 import { ADMIN_NAV, visibleNav } from "@/lib/navigation/admin-nav";
 
-const migration = readFileSync(
-  resolve(__dirname, "../../supabase/migrations/20261202000200_identity_rbac.sql"),
-  "utf8",
-);
+const MIGRATIONS = resolve(__dirname, "../../supabase/migrations");
+const migration = readFileSync(resolve(MIGRATIONS, "20261202000200_identity_rbac.sql"), "utf8");
+/** Later migrations add permissions (and grant them) with the same statement shapes. */
+const allMigrations = readdirSync(MIGRATIONS)
+  .filter((f) => f.endsWith(".sql"))
+  .sort()
+  .map((f) => readFileSync(resolve(MIGRATIONS, f), "utf8"));
 
 describe("RBAC catalogue mirrors the database migration", () => {
   it("every permission in TS exists in SQL and vice versa", () => {
-    const sqlPerms = [...migration.matchAll(/^\s*\('([a-z_]+\.[a-z_]+)',\s*'[a-z_]+',/gm)].map((m) => m[1]).sort();
+    const sqlPerms = [...allMigrations.join("\n").matchAll(/^\s*\('([a-z_]+\.[a-z_]+)',\s*'[a-z_]+',/gm)]
+      .map((m) => m[1])
+      .sort();
     expect([...PERMISSIONS].sort()).toEqual(sqlPerms);
   });
 
@@ -31,8 +36,10 @@ describe("RBAC catalogue mirrors the database migration", () => {
       [4, "academic_specialist"],
       [5, "employee"],
     ] as const) {
-      const block = migration.match(new RegExp(`select ${roleId}, unnest\\(array\\[([\\s\\S]*?)\\]\\)`))?.[1] ?? "";
-      const sql = [...block.matchAll(/'([a-z_.]+)'/g)].map((m) => m[1]).sort();
+      const sql = allMigrations
+        .flatMap((m) => [...m.matchAll(new RegExp(`select ${roleId}, unnest\\(array\\[([\\s\\S]*?)\\]\\)`, "g"))])
+        .flatMap((b) => [...b[1]!.matchAll(/'([a-z_.]+)'/g)].map((m) => m[1]))
+        .sort();
       expect([...ROLE_PERMISSIONS[role]].sort(), role).toEqual(sql);
     }
   });

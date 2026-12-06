@@ -20,6 +20,7 @@ import {
   Wallet,
   BarChart3,
   Search,
+  MessagesSquare,
 } from "lucide-react";
 import type { Permission } from "@/lib/auth/permissions";
 import type { Dictionary } from "@/lib/i18n";
@@ -56,6 +57,7 @@ export const ADMIN_NAV: NavGroup[] = [
       },
       { key: "services", href: "/admin/services", icon: Sparkles, anyOf: ["services.read"] },
       { key: "readyResearch", href: "/admin/ready-research", icon: BookCopy, anyOf: ["services.read"] },
+      { key: "support", href: "/admin/support", icon: MessagesSquare, anyOf: ["support.manage"] },
       { key: "tasks", href: "/admin/tasks", icon: ListChecks, anyOf: ["tasks.read_all", "dashboard.view"] },
       { key: "employees", href: "/admin/employees", icon: UserCog, anyOf: ["employees.read"] },
       { key: "calendar", href: "/admin/calendar", icon: CalendarDays, anyOf: ["calendar.read"] },

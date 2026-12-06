@@ -1692,6 +1692,78 @@ export type Database = {
         };
         Relationships: [];
       };
+      support_conversations: {
+        Row: {
+          id: string;
+          office_id: string;
+          profile_id: string;
+          status: string;
+          last_message_at: string;
+          last_message_preview: string;
+          last_from_staff: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          office_id: string;
+          profile_id: string;
+          status?: string;
+          last_message_at?: string;
+          last_message_preview?: string;
+          last_from_staff?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          office_id?: string;
+          profile_id?: string;
+          status?: string;
+          last_message_at?: string;
+          last_message_preview?: string;
+          last_from_staff?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      support_messages: {
+        Row: {
+          id: string;
+          office_id: string;
+          conversation_id: string;
+          sender_id: string | null;
+          sender_name: string;
+          from_staff: boolean;
+          body: string;
+          read_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          office_id: string;
+          conversation_id: string;
+          sender_id?: string | null;
+          sender_name?: string;
+          from_staff: boolean;
+          body: string;
+          read_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          office_id?: string;
+          conversation_id?: string;
+          sender_id?: string | null;
+          sender_name?: string;
+          from_staff?: boolean;
+          body?: string;
+          read_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       tasks: {
         Row: {
           id: string;
@@ -1857,6 +1929,10 @@ export type Database = {
       send_quotation: { Args: { p_quotation_id: string }; Returns: undefined };
       set_user_active: { Args: { p_user_id: string; p_active: boolean }; Returns: undefined };
       staff_workload: { Args: { p_days?: number }; Returns: { profile_id: string; full_name: string; open_orders: number; overdue_orders: number; completed_orders: number; on_time_rate: number; open_tasks: number; done_tasks: number; avg_rating: number }[] };
+      support_mark_read: { Args: { p_conversation_id: string }; Returns: undefined };
+      support_send_message: { Args: { p_body: string; p_conversation_id?: string }; Returns: Json };
+      support_set_status: { Args: { p_conversation_id: string; p_status: string }; Returns: undefined };
+      support_unread_count: { Args: Record<PropertyKey, never>; Returns: number };
       sync_order_price_from_items: { Args: { p_order_id: string }; Returns: number };
     };
     Enums: {

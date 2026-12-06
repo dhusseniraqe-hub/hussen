@@ -59,6 +59,20 @@ export function SettingsForm({ initial, readOnly }: { initial: SettingsInput; re
             <Field label={t.settings.officeEmail} error={errors.officeEmail?.message}>
               <Input type="email" dir="ltr" {...form.register("officeEmail")} />
             </Field>
+            <Field
+              label={t.settings.officeWhatsapp}
+              description={t.settings.officeWhatsappHint}
+              error={errors.officeWhatsapp?.message}
+            >
+              <Input type="tel" dir="ltr" placeholder="+964 770 000 0000" {...form.register("officeWhatsapp")} />
+            </Field>
+            <Field
+              label={t.settings.officeTelegram}
+              description={t.settings.officeTelegramHint}
+              error={errors.officeTelegram?.message}
+            >
+              <Input dir="ltr" placeholder="@bahith_iq" {...form.register("officeTelegram")} />
+            </Field>
             <Field label={t.settings.currency} description={t.settings.fixedHint}>
               <Input value="IQD" readOnly disabled dir="ltr" />
             </Field>

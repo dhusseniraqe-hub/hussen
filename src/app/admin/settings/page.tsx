@@ -39,6 +39,8 @@ export default async function SettingsPage() {
           officeName: str(s["office.name"]),
           officePhone: str(s["office.phone"]),
           officeEmail: str(s["office.email"]),
+          officeWhatsapp: str(s["office.whatsapp"]),
+          officeTelegram: str(s["office.telegram"]),
           officeAddress: str(s["office.address"]),
           mfaRequired: s["security.admin_mfa_required"] !== false,
           depositPercent:

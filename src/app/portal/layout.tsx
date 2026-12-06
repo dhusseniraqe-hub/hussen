@@ -5,6 +5,7 @@ import { PortalNav } from "@/components/layout/portal-nav";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
+import { SupportLauncherSlot } from "@/features/support/components/support-launcher-slot";
 import { requirePortalUser } from "@/lib/auth/session";
 import { getI18n } from "@/lib/i18n/server";
 
@@ -42,6 +43,7 @@ export default async function PortalLayout({ children }: { children: React.React
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         {children}
       </main>
+      <SupportLauncherSlot />
     </div>
   );
 }

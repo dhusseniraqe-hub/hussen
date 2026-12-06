@@ -103,6 +103,17 @@ export async function collectPersonalData(supabase: Db, userId: string) {
       .eq("profile_id", userId),
   ]);
 
+  // Support chat: only the user's own conversation (staff can see others', so filter by owner).
+  const supportConversations = must(
+    await supabase.from("support_conversations").select("id, status, created_at").eq("profile_id", userId),
+  );
+  const supportMessages = must(
+    await supabase
+      .from("support_messages")
+      .select("id, conversation_id, from_staff, sender_name, body, created_at, read_at")
+      .in("conversation_id", inList(supportConversations.map((c) => c.id))),
+  );
+
   return {
     format: "bahith-personal-data/1",
     exportedAt: new Date().toISOString(),
@@ -121,5 +132,7 @@ export async function collectPersonalData(supabase: Db, userId: string) {
     subscriptions: must(subscriptions),
     aiUsage: must(aiUsage),
     readyResearchPurchases: must(readyResearchPurchases),
+    supportConversations,
+    supportMessages,
   };
 }

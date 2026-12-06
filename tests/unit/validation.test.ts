@@ -70,7 +70,15 @@ describe("profile & settings validation", () => {
     ).toBe(false);
   });
   it("deposit percent must be 0-100", () => {
-    const base = { officeName: "BAHITH", officePhone: "", officeEmail: "", officeAddress: "", mfaRequired: true };
+    const base = {
+      officeName: "BAHITH",
+      officePhone: "",
+      officeEmail: "",
+      officeAddress: "",
+      officeWhatsapp: "",
+      officeTelegram: "",
+      mfaRequired: true,
+    };
     expect(settingsSchema.safeParse({ ...base, depositPercent: "50" }).success).toBe(true);
     expect(settingsSchema.safeParse({ ...base, depositPercent: 101 }).success).toBe(false);
   });
