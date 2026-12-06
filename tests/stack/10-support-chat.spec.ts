@@ -56,7 +56,10 @@ test("a student chats with the team from the floating button; staff answer from 
   const agent = await createStaff("employee", "موظف الدعم");
   const ap = await (await browser.newContext()).newPage();
   await staffLogin(ap, agent.email);
-  await ap.goto("/admin/support");
+  // header icon shows the waiting conversation and leads to the inbox
+  await ap.goto("/admin");
+  await ap.getByRole("link", { name: /محادثات الدعم — \d+ محادثة بانتظار الرد/ }).click();
+  await expect(ap).toHaveURL(/\/admin\/support$/);
   await ap.getByRole("link", { name: new RegExp(`سارة الباحثة ${RUN}`) }).click();
   await expect(ap).toHaveURL(/\/admin\/support\/[0-9a-f-]{36}$/);
   const staffLog = ap.getByRole("log");

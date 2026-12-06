@@ -1066,6 +1066,7 @@ const en: Dictionary = {
     loading: "Loading…",
     loadFailed: "The conversation could not be loaded.",
     unread: "{n} new messages",
+    waitingCount: "{n} conversations awaiting a reply",
     inbox: {
       title: "Support chats",
       subtitle: "Customer messages to the BAHITH team",
